@@ -53,5 +53,6 @@ A tier is blast radius, not diff size. When two look defensible, pick the lower 
 ## Hand off
 
 - DO NOT merge because the tests are green — `$review` is the only skill that lands.
+- DO NOT apply a [live mutation](../../references/live-mutations.md) from a worktree or branch. Landing comes first, via `$review`.
 - DO report the exact commit, gates, remaining risks, requested lane, model actually selected, requested boundary-load record when applicable, and next action.
 - Sibling coordination belongs to `$coordinate`.
