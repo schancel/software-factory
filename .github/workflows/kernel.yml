@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install schema test dependency
-        run: python3 -m pip install jsonschema==4.26.0
+        run: python3 -m pip install "jsonschema[format]==4.26.0"
       - name: Advisory documentation lint
         run: .agents/scripts/test-skill-docs
       - name: Script tests
@@ -26,6 +26,7 @@ jobs:
           python3 .agents/scripts/test_emit_claim.py
           python3 .agents/scripts/test_issue_worktree.py
           python3 .agents/scripts/test_local_workspace_state.py
+          python3 .agents/scripts/test_workspace_state.py
           python3 .agents/scripts/test_linear_ready.py
           python3 .agents/scripts/test_boundary_load.py
           python3 .agents/scripts/test_boundary_path_hook.py
