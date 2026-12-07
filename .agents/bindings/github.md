@@ -18,6 +18,8 @@ Skills speak this binding when `.agents/binding` sets `tracker: github` (the def
 
 When a consuming repository opts into [boundary-load evidence](../references/boundary-load.md), post or link the separate `software-factory/boundary-load-evidence/v1` JSON from the terminal issue comment or pull request. Do not place it inside `work-claim:v1`; ownership parsers must remain unaffected. The emitter reports locally and never posts by itself.
 
+For [execution evidence](../references/execution-evidence.md) and [portable lifecycle handoffs](../references/lifecycle-handoffs.md), attach or link records in the issue comment or pull request. Use immutable evidence locators; never embed these records in work claims. The existing publication and ownership rules apply.
+
 ## Scripts
 
 - `.agents/scripts/ticket_poset.py` reads open issues and native `blockedBy` edges, prints dependency waves. Pass `--repo owner/name` (defaults to `gh repo view`).

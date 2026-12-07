@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Install schema test dependency
+        run: python3 -m pip install jsonschema==4.26.0
       - name: Advisory documentation lint
         run: .agents/scripts/test-skill-docs
       - name: Script tests
@@ -24,6 +26,13 @@ jobs:
           python3 .agents/scripts/test_emit_claim.py
           python3 .agents/scripts/test_issue_worktree.py
           python3 .agents/scripts/test_linear_ready.py
+          python3 .agents/scripts/test_boundary_load.py
+          python3 .agents/scripts/test_boundary_path_hook.py
+          python3 .agents/scripts/test_codex_boundary_hook.py
+          python3 .agents/scripts/test_execution_evidence.py
+          python3 .agents/scripts/test_lane_audit.py
+          python3 .agents/scripts/test_codex_execution_observation.py
+          python3 .agents/scripts/test_lifecycle_queue.py
         # Run from repo root. Do not set working-directory to .agents/scripts
         # or these paths double (.agents/scripts/.agents/scripts/...).
       - name: Install script
