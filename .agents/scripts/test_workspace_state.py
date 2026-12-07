@@ -117,6 +117,19 @@ class Inventory(unittest.TestCase):
         self.save()
         self.write("--expected-digest", first["digest"])
 
+    def test_reoccupied_missing_workspace_allows_recovery_not_active(self):
+        initial = json.loads(self.write().stdout)
+        self.git("worktree", "remove", str(self.worktree))
+        self.worktree.mkdir()
+        self.assertIn(self.record["workspace_id"], self.report_from_primary()["missing_worktrees"])
+        self.write("--expected-digest", initial["digest"], ok=False)
+        self.record["state"] = "recovery_needed"
+        self.save()
+        self.write("--expected-digest", initial["digest"])
+
+    def report_from_primary(self):
+        return json.loads(self.cli("report").stdout)
+
     def test_validation_and_clone_identity_are_required(self):
         self.record["base"] = "not a commit"
         self.save()

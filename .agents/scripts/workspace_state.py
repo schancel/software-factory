@@ -186,15 +186,20 @@ def write(repo: Path, root: Path, record: dict, expected: str | None, writer: st
             if expected is None or digest(old) != expected:
                 raise ValueError("record already exists or expected digest differs")
             previous = load(old)
-            if previous["workspace_id"] != record["workspace_id"] or validate_identity(previous, machine, primary) != workspace:
+            if previous["workspace_id"] != record["workspace_id"] or previous["worktree"] != record["worktree"] or validate_identity(previous, machine, primary) != workspace:
                 raise ValueError("record identity cannot be replaced")
         elif expected is not None:
             raise ValueError("expected record does not exist")
         matches = [w for w in observed if Path(w["worktree"]).resolve() == workspace and w["present"]]
-        if not matches and expected is None:
-            raise ValueError("new record must refer to an observed Git worktree")
-        if workspace.exists() and (common_dir(workspace) != common_dir(repo) or
-                                   Path(git(workspace, "rev-parse", "--show-toplevel").rstrip("\n")).resolve() != workspace):
+        if not matches:
+            if expected is None:
+                raise ValueError("new record must refer to an observed Git worktree")
+            if record["state"] not in ("recovery_needed", "cleanup_blocked", "retired"):
+                raise ValueError("missing worktree permits only recovery, blocked cleanup or recorded retirement")
+            # A reoccupied path is not the missing workspace. Do not inspect or
+            # act on the unrelated occupant during an inventory-only transition.
+        elif (common_dir(workspace) != common_dir(repo) or
+              Path(git(workspace, "rev-parse", "--show-toplevel").rstrip("\n")).resolve() != workspace):
             raise ValueError("record worktree does not belong to this Git clone")
         data = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
         atomic_file(path, data, create=expected is None)
