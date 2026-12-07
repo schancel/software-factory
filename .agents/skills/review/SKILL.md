@@ -23,7 +23,7 @@ If the candidate changes during a round, discard that round and restart at the n
 
 ## Workflow
 
-Before delegating, run the [execution evidence session preflight](../../references/execution-evidence.md) if this session has not done it already.
+Register any review, verifier, mutant or probe worktree using [local workspace state](../../references/local-workspace-state.md) before executing checks. Before delegating, run the [execution evidence session preflight](../../references/execution-evidence.md) if this session has not done it already.
 
 1. Inspect `git diff <base>...<tip>` and use the protocol's [perspective coverage and grouping](../../references/review-protocol.md#review-the-actual-risk).
 2. Run independent discovery and [finding verification](../../references/review-protocol.md#record-actionable-findings). Each finding has a different verifier; choose and resolve lanes through [task-packet](../../references/task-packet.md).
@@ -40,6 +40,6 @@ Split only independently provable work. Stack when each intermediate state is sa
 - Run candidate code only within the execution boundary stated by its task packet.
 - Do not mutate the frozen candidate from a reviewer context.
 - Do not integrate with an unresolved confirmed blocker or missing required proof.
-- Land only from this skill, per the loaded binding's land rule.
+- Land only from this skill, per the loaded binding's land rule. Follow [pre-fetch preservation](../../references/work-claims.md#pre-fetch-preservation) before a landing fetch.
 - Applied-but-unlanded configuration, or a saved plan awaiting apply, is a blocking finding. After landing, apply from the default branch ([live mutations](../../references/live-mutations.md)).
 - Verdicts belong to the exact commit; a production edit invalidates the verdict. Carry supporting evidence only under the protocol's explicit revalidation rules.

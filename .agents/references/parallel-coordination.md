@@ -29,7 +29,7 @@ Do not delegate duplicate investigations or overlapping file or semantic scopes.
 
 ## Workspace isolation
 
-Parallel production edits use separate worktrees or equivalently isolated workspaces based on the same exact revision. Never let multiple workers edit one shared checkout concurrently. Before assignment, inspect active workers, worktrees, branches, and claimed file and semantic scopes for overlap.
+Parallel production edits use separate worktrees or equivalently isolated workspaces based on the same exact revision. Never let multiple workers edit one shared checkout concurrently. Before assignment, inspect active workers, worktrees, branches, claimed file and semantic scopes, and the clone's shared [local workspace state](local-workspace-state.md) for overlap.
 
 Record each worker's bounded scope, base revision, and non-secret workspace identity on the item as a [claim](work-claims.md). Branch names and worker messages alone are not durable ownership.
 

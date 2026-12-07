@@ -10,7 +10,8 @@ This is the worker's literal prompt. Include, plainly, with no rationale attache
 
 - Item and accepted outcome: user-facing, refactoring, deletion, or downstream-enabling work.
 - Compact [solution contract](solution-contract.md) or equivalent accepted behavior, already authored — never ask a non-`strong` worker to write its own.
-- Repository, branch/worktree, starting commit, and exact allowed files.
+- Repository, branch/worktree, starting commit, and exact allowed files. For a created worktree, include its local workspace record locator and responsible writer.
+- For a backlog wrapper, the portable ASCII recovery locator (`remote-name:refs/...`), checkpoint-push authority, and terminal ref-disposition owner, deletion authority, and removal trigger. If recovery or push authority is absent, state that work remains local-only and cannot survive loss of the machine; do not describe it as crash-recoverable. Push authority never implies delete authority.
 - Dependencies, known risks, and work that must remain untouched.
 - Required regression and outcome-appropriate proof: user-visible, equivalence/integration/dependency, reference/reachability plus tests, or usable downstream seam.
 - For a staged replacement: current stage, integration switch, predecessor-deletion owner, immediate successor, temporary-coexistence removal trigger, and proof that closes the parent outcome.
