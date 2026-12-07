@@ -46,6 +46,8 @@ for path in \
     .agents/references/parallel-coordination.md \
     .agents/references/boundary-load.md \
     .agents/references/live-mutations.md \
+    .agents/references/execution-evidence.md \
+    .agents/references/lifecycle-handoffs.md \
     .agents/binding \
     .agents/bindings/github.md \
     .agents/bindings/pyramid.md \
@@ -53,11 +55,19 @@ for path in \
     .agents/harnesses/claude-code.md \
     .agents/harnesses/codex.md \
     .agents/harnesses/grok-build.md \
+    .agents/harnesses/antigravity.md \
+    .agents/harnesses/capabilities.md \
     .agents/schemas/subsystem-manifest.v1.schema.json \
     .agents/schemas/boundary-load-evidence.v1.schema.json \
     .agents/scripts/boundary_load.py \
     .agents/scripts/boundary_path_hook.py \
     .agents/scripts/codex_boundary_hook.py \
+    .agents/schemas/execution-evidence.v1.schema.json \
+    .agents/schemas/lifecycle-handoff.v1.schema.json \
+    .agents/scripts/execution_evidence.py \
+    .agents/scripts/lane_audit.py \
+    .agents/scripts/codex_execution_observation.py \
+    .agents/scripts/lifecycle_queue.py \
     .agents/scripts/ticket_poset.py \
     .agents/scripts/ticket_triage.py
 do

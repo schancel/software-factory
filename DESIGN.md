@@ -95,6 +95,10 @@ The manifest is explicit because a directory is not necessarily a subsystem. Pat
 
 Periodic `$codebase-audit` runs use the latest reachable annotated `boundary-load-audit/v1/*` tag as the last completed-pass checkpoint. Full history remains available for baselines, while new evidence since the tag controls whether a telemetry candidate is newly actionable. Filing findings does not advance the tag; only a clean audit or integrated corrective pass does.
 
+**Observe decisions without appointing another authority.** Execution attempts distinguish routing intent, actual model observation, and missing data; group measurements by harness and stage, not a universal cost score. Portable stage handoffs reference frozen commits and the existing claims. A historical handoff or an observation report cannot grant ownership or admit a merge. See [execution evidence](.agents/references/execution-evidence.md) and [lifecycle handoffs](.agents/references/lifecycle-handoffs.md).
+
+**Review computes confidence, not rounds.** Cover the risk floor, group related investigations when they share context, and verify findings independently. Product verdicts remain exact-revision. The tier-2 evidence-reuse pilot is opt-in, with explicit premise revalidation and full-review fallback; measure regressions before expanding it.
+
 ## Binding contract
 
 A binding must map:

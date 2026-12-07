@@ -6,7 +6,7 @@ The popular fix is a loop: one agent, one prompt file, persist via git, repeat u
 
 This repo is the other shape: a **work graph**. Tickets are nodes. Blockers are edges. Claims are locks. Each worker still runs a loop. The graph is what *schedules* the loops. Two laptops can share that graph if they share a tracker; the claim comment is a lock, not a distributed consensus protocol.
 
-It is not an agent-runtime graph. Nodes here are work items, not prompt steps. There is no daemon and no new tracker. GitHub Issues is the default. The rest is markdown an agent already knows how to load, plus two small scripts that *report* a queue and do not claim, merge, or close anything.
+It is not an agent-runtime graph. Nodes here are work items, not prompt steps. There is no daemon and no new tracker. GitHub Issues is the default. The rest is markdown an agent already knows how to load, plus small scripts that *report* evidence and queues and do not claim, merge, or close anything.
 
 ## The bottleneck moved twice
 
@@ -75,6 +75,14 @@ Eligible tickets (and siblings of one outcome) fan out to parallel `$implement` 
 Ready work is scored, on the item, as `(value × certainty × (1 + unblocking)) / cost`. Cheap, certain, unblocking changes go first because **review attention is the scarce half of cost**. Cost does not pick a model. Packets name a lane (`cheap` / `default` / `strong`), not a vendor, so the next person can open the ticket in a different harness. A missing owner or acceptance criteria is not “low priority”; it is not ready. Bugs in the same area outrank the feature that touches them.
 
 Scripts under [`.agents/scripts/`](.agents/scripts/) print a dependency-ordered frontier and flag missing readiness fields. They do not assign work. People remain accountable for readiness, ownership, approval, merge, and closure.
+
+### Observe and optimize the loop
+
+[Execution evidence](.agents/references/execution-evidence.md) distinguishes lane intent, configured routing, native or reported model observation, failed dispatch and missing evidence. Report by harness and stage before comparing review effort; missing telemetry is not zero. See the [harness references](.agents/harnesses/) for configuration inventory and supported observation sources.
+
+[Review convergence](.agents/references/review-protocol.md) stops at the first exact-tip verdict satisfying the gate. Group related review perspectives, independently verify concrete findings, and use proportional contract critique. A tier-2 pilot may revalidate prior evidence with explicit premises; high-risk work keeps full review.
+
+[Portable lifecycle handoffs](.agents/references/lifecycle-handoffs.md) let another official harness pick up review or repair at a frozen candidate without inheriting a conversation. Reports are advisory; reconcile current candidate and existing claims before acting. There is no cross-vendor credential sharing or new authority mechanism.
 
 Repositories may also opt into [boundary-load evidence](.agents/references/boundary-load.md): explicit subsystem identities and public/private path surfaces, separately versioned claim evidence, Git-derived modified paths, partial structured-path adapters for Codex, Claude Code, and Grok Build, and advisory historical reports of dependency-implementation escapes. Missing harness inspection telemetry stays `not_observed`; it is never counted as zero. Reports feed the existing audit and ticket graph and never create refactoring work themselves.
 

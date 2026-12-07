@@ -23,6 +23,10 @@ test -f "$EMPTY/.agents/harnesses/claude-code.md" || fail "empty dest should get
 test -f "$EMPTY/.agents/harnesses/codex.md" || fail "empty dest should get harness lane-resolution docs"
 test -f "$EMPTY/.agents/harnesses/grok-build.md" || fail "empty dest should get harness lane-resolution docs"
 test -f "$EMPTY/.agents/schemas/subsystem-manifest.v1.schema.json" || fail "empty dest should get boundary-load schemas"
+test -f "$EMPTY/.agents/schemas/execution-evidence.v1.schema.json" || fail "empty dest should get execution evidence schema"
+test -f "$EMPTY/.agents/schemas/lifecycle-handoff.v1.schema.json" || fail "empty dest should get lifecycle handoff schema"
+test -f "$EMPTY/.agents/scripts/lane_audit.py" || fail "empty dest should get lane auditor"
+test -f "$EMPTY/.agents/scripts/codex_execution_observation.py" || fail "empty dest should get native Codex observation adapter"
 sh "$EMPTY/.agents/scripts/test-skill-docs" "$EMPTY" >/dev/null || fail "installed test-skill-docs should pass standalone against the installed copy"
 ok "harnesses and schemas install; installed lint passes standalone"
 
