@@ -25,6 +25,7 @@ jobs:
           python3 .agents/scripts/test_issue_export.py
           python3 .agents/scripts/test_emit_claim.py
           python3 .agents/scripts/test_issue_worktree.py
+          python3 .agents/scripts/test_local_workspace_state.py
           python3 .agents/scripts/test_linear_ready.py
           python3 .agents/scripts/test_boundary_load.py
           python3 .agents/scripts/test_boundary_path_hook.py
