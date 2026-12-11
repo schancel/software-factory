@@ -179,6 +179,7 @@ require_pattern "the claim is the only record of a workspace" 'There is no secon
 
 require_pattern "cleanup checks landed content, not ancestry" 'Squash merges hide ancestry, so compare the branch tip.s tree with the landing commit.s, or use the recorded landing evidence' "$CLAIM_TEXT"
 require_pattern "unlanded work stays in place" 'If it is not, leave everything in place and say why on the ticket' "$CLAIM_TEXT"
+require_pattern "abandoned work keeps its remote branch" 'Rejected or abandoned work[^.]{0,40}\. Record the verdict and the pushed tip on the ticket, remove the worktree and the local branch, and leave the remote `wip/` branch in place' "$CLAIM_TEXT"
 require_pattern "github cleanup link uses the current anchor" 'work-claims\.md#cleanup' "$GH_BIND"
 
 test "$failures" -eq 0 || { printf 'FAILED: %s of %s mechanical checks failed\n' "$failures" "$checks" >&2; exit 1; }
