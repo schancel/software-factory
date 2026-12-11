@@ -83,6 +83,10 @@ A skill that is not on the path of a ticket does not run. The cost-of-reversal t
 
 **Proportionality.** Every process step must demonstrably reduce defect risk or improve shipping confidence at a cost proportional to the change; otherwise remove it. Tiers are about blast radius, not diff size.
 
+**Push by default; the ticket is the record.** A worker pushes its work branch at every coherent commit without asking, because unpushed work is one bad rebase or one lost laptop from gone. Pushing is not landing. The claim comment is the only record of a workspace, and cleanup after landing is one rule. See [work claims](.agents/references/work-claims.md).
+
+**One control is enough.** When two steps guard the same failure, remove one; do not add a third.
+
 **Tooling is advisory.** `ticket_poset.py` and `ticket_triage.py` report. They do not claim, assign, or close. People own those acts.
 
 **Holes vs abstractions.** Leave the durable record shaped for a known next feature. Do not build the framework for a hypothetical caller. See engineering-judgment.
@@ -97,7 +101,7 @@ Periodic `$codebase-audit` runs use the latest reachable annotated `boundary-loa
 
 **Observe decisions without appointing another authority.** Execution attempts distinguish routing intent, actual model observation, and missing data; group measurements by harness and stage, not a universal cost score. Portable stage handoffs reference frozen commits and the existing claims. A historical handoff or an observation report cannot grant ownership or admit a merge. See [execution evidence](.agents/references/execution-evidence.md) and [lifecycle handoffs](.agents/references/lifecycle-handoffs.md).
 
-**Review computes confidence, not rounds.** Cover the risk floor, group related investigations when they share context, and verify findings independently. Product verdicts remain exact-revision. The tier-2 evidence-reuse pilot is opt-in, with explicit premise revalidation and full-review fallback; measure regressions before expanding it.
+**Review computes confidence, not rounds.** Cover the risk floor, group related investigations when they share context, and verify blocking findings independently. Product verdicts remain exact-revision. The tier-2 evidence-reuse pilot is opt-in, with explicit premise revalidation and full-review fallback; measure regressions before expanding it.
 
 ## Binding contract
 
@@ -123,9 +127,8 @@ If the tracker cannot express blockers as edges, the binding says so and the pos
 | `.agents/scripts/ticket_triage.py` | Scores, missing readiness fields, declared-scope conflicts. Advisory. |
 | `.agents/scripts/issue_export.py` | Open issues → triage JSON (parses scores/files from the body). Advisory. |
 | `.agents/scripts/emit_claim.py` | Prints claim, recovery, or terminal comment bodies. Does not post. |
-| `.agents/scripts/workspace_state.py` | Validates/writes private clone-local inventory and reports coverage; never cleans up or claims. |
 | `.agents/scripts/issue_worktree.sh` | Adds `.worktrees/issue-N`; refuses context-free removal. Does not claim. |
-| `.agents/scripts/test-skill-docs` | Mechanical lint that the kernel docs still encode the invariants. Advisory; confers no authority. |
+| `.agents/scripts/test-skill-docs` | Checks that the kernel's files exist and the legacy `backlog` skill is absent. Never checks wording. |
 | `.agents/scripts/linear_ready.py` | Linear READY ∩ `blocked-by` relations, filtered by `repository:`. Advisory; does not call `linear`. |
 | `.agents/scripts/boundary_load.py` | Validate manifests, derive Git-modified paths, record versioned evidence, and report boundary-escape history. Advisory. |
 | `.agents/scripts/boundary_path_hook.py` | Optional Codex, Claude Code, and Grok Build `PostToolUse` adapter for structured path-bearing calls. Its coverage is partial and is never sufficient for an escape-rate denominator by itself. |

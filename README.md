@@ -80,7 +80,9 @@ Scripts under [`.agents/scripts/`](.agents/scripts/) print a dependency-ordered 
 
 [Execution evidence](.agents/references/execution-evidence.md) distinguishes lane intent, configured routing, native or reported model observation, failed dispatch and missing evidence. Report by harness and stage before comparing review effort; missing telemetry is not zero. See the [harness references](.agents/harnesses/) for configuration inventory and supported observation sources.
 
-[Review convergence](.agents/references/review-protocol.md) stops at the first exact-tip verdict satisfying the gate. Group related review perspectives, independently verify concrete findings, and use proportional contract critique. A tier-2 pilot may revalidate prior evidence with explicit premises; high-risk work keeps full review.
+[Review convergence](.agents/references/review-protocol.md) stops at the first exact-tip verdict satisfying the gate. Group related review perspectives, independently verify blocking findings, and use proportional contract critique. A tier-2 pilot may revalidate prior evidence with explicit premises; high-risk work keeps full review.
+
+Workers [push their work branch](.agents/references/work-claims.md#push-every-coherent-commit) at every coherent commit, without asking. The claim comment on the ticket is the only record of a workspace; what a machine has is `git worktree list` plus the claims. Cleanup after landing is one rule.
 
 [Portable lifecycle handoffs](.agents/references/lifecycle-handoffs.md) let another official harness pick up review or repair at a frozen candidate without inheriting a conversation. Reports are advisory; reconcile current candidate and existing claims before acting. There is no cross-vendor credential sharing or new authority mechanism.
 
@@ -100,7 +102,7 @@ sh path/to/software-factory/install.sh --tracker pyramid /path/to/consuming-repo
 
 `--tracker github` (default), `pyramid`, or `linear` writes `.agents/binding`. Linear uses the community CLI `@schpet/linear-cli` — see [bindings/linear.md](.agents/bindings/linear.md). After install, edit that file if you picked wrong. Also set `team:` and `repository:` for Linear.
 
-That **merges** `.agents/{skills,references,bindings,harnesses,schemas,scripts}` into the dest, including **into existing `SKILL.md` files**: a three-way merge against `.agents/.factory-base` (the last kernel snapshot). Local edits and kernel updates both stay. Dest-only skills (a food logger, a `cfg` mutex) are never deleted. `--force` takes the kernel file on conflict or when you want to discard local edits on that path. Binding is unchanged unless `--tracker`. Commit `.factory-base` with the dest so the next install can merge. Do not submodule this kernel.
+That **merges** `.agents/{skills,references,bindings,harnesses,schemas,scripts}` into the dest, including **into existing `SKILL.md` files**: a three-way merge against `.agents/.factory-base` (the last kernel snapshot). Local edits and kernel updates both stay. Dest-only skills (a food logger, a `cfg` mutex) are never deleted, and neither is a file the kernel has since removed; delete those by hand. `--force` takes the kernel file on conflict or when you want to discard local edits on that path. Binding is unchanged unless `--tracker`. Commit `.factory-base` with the dest so the next install can merge. Do not submodule this kernel.
 
 Design notes, including why scoring is default and why one tracker uses a hole for scarce *points* instead, are in [`DESIGN.md`](DESIGN.md).
 

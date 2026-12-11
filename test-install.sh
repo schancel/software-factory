@@ -28,7 +28,7 @@ test -f "$EMPTY/.agents/schemas/lifecycle-handoff.v1.schema.json" || fail "empty
 test -f "$EMPTY/.agents/scripts/lane_audit.py" || fail "empty dest should get lane auditor"
 test -f "$EMPTY/.agents/scripts/codex_execution_observation.py" || fail "empty dest should get native Codex observation adapter"
 sh "$EMPTY/.agents/scripts/test-skill-docs" "$EMPTY" >/dev/null || fail "installed test-skill-docs should pass standalone against the installed copy"
-ok "harnesses and schemas install; installed lint passes standalone"
+ok "harnesses and schemas install; installed file check passes standalone"
 
 # Local line in SKILL.md must survive a second install (kernel unchanged).
 printf '\nLOCAL_EDIT\n' >> "$EMPTY/.agents/skills/implement/SKILL.md"
