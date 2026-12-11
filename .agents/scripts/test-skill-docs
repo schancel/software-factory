@@ -172,6 +172,7 @@ require_pattern "recovery-needed leaves ownership active" 'Ownership remains act
 require_pattern "recovery requires authorized supersession" 'Recover any reachable commits[^.]{0,240}(original issuer|authorized coordinator)[^.]{0,160}supersede' "$CLAIM_TEXT"
 require_pattern "work branches are pushed at every coherent commit" 'Push the work branch to the remote at every coherent commit[^.]{0,200}\. No separate authorization is needed' "$CLAIM_TEXT"
 require_pattern "pushing a work branch is not landing" 'Pushing a work branch is not landing and grants nothing' "$CLAIM_TEXT"
+require_pattern "a restacked line is compared with the tip it replaces" 'Before a rebuilt or restacked line replaces an existing one, show that it contains the previous tip.s content' "$CLAIM_TEXT"
 require_pattern "the claim is the only record of a workspace" 'There is no second local copy[^.]{0,20}\. What a machine has is `git worktree list` plus the active claims' "$CLAIM_TEXT"
 
 require_pattern "cleanup checks landed content, not ancestry" 'Squash merges hide ancestry, so compare the branch tip.s tree with the landing commit.s, or use the recorded landing evidence' "$CLAIM_TEXT"

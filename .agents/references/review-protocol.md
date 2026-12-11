@@ -86,7 +86,7 @@ Keep confirmed same-contract blockers and required regression debt in the curren
 
 Split only genuinely separable work whose outcome can be implemented and verified independently. Give it an owner and proof path, and keep any inherited acceptance obligation visible. A replacement issue or link does not itself discharge the original obligation.
 
-Stack (dependent pull requests, or a linear series of per-feature squashes) when the intermediate states are each safe to land and the review of the whole would otherwise be too large to see. Large diffs get the same number of findings as small ones; that is a measured fact, not a vibe. Each stacked unit is reviewed as its own candidate.
+Stack (dependent pull requests, or a linear series of per-feature squashes) when the intermediate states are each safe to land and the review of the whole would otherwise be too large to see. Large diffs get the same number of findings as small ones; that is a measured fact, not a vibe. Each stacked unit is reviewed as its own candidate. A rebuilt or restacked line passes the [restack rule](work-claims.md#restack) before it replaces the old one.
 
 If a repair approach repeatedly fails, diagnose the cause and change the approach. There is no fixed attempt count that proves infeasibility, and agent failure is not evidence that the requested outcome cannot be built.
 

@@ -69,6 +69,10 @@ A lost machine loses only what was not yet pushed: record the loss, recover from
 
 When more than one machine or harness participates, make the `worker` value identify the harness and stable session.
 
+## Restack
+
+Before a rebuilt or restacked line replaces an existing one, show that it contains the previous tip's content: diff the new tip's tree against the old tip's (`git diff <old-tip> <new-tip>`) and list every intended difference. An unlisted difference is dropped work until explained. Keep the old tip pushed under a dated name (`wip/<branch>-<YYYYMMDD>`) until the replacement has landed; it then goes with the rest of the [cleanup](#cleanup).
+
 ## The ticket is the record
 
 The claim comment already records worker, branch, worktree, base, and scope. There is no second local copy. What a machine has is `git worktree list` plus the active claims.
