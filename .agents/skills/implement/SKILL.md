@@ -35,7 +35,7 @@ A tier is blast radius, not diff size. When two look defensible, pick the lower 
 
 ## Implement, prove, compress
 
-Every implementation worktree, including direct work, requires the [local workspace record](../../references/local-workspace-state.md) before edits. Keep the default checkout untouched until landing.
+Keep the default checkout untouched until landing.
 
 - DO implement the accepted outcome only.
 - DO add outcome-appropriate proof: fail-before/pass-after at the visible boundary for a defect; equivalence, integration, and dependency-boundary proof for a refactor; reachability plus tests for a deletion; a usable downstream seam for enabling work.

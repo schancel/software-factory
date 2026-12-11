@@ -23,7 +23,7 @@ If the candidate changes during a round, discard that round and restart at the n
 
 ## Workflow
 
-Register any review, verifier, mutant or probe worktree using [local workspace state](../../references/local-workspace-state.md) before executing checks. Before delegating, run the [execution evidence session preflight](../../references/execution-evidence.md) if this session has not done it already.
+Before delegating, run the [execution evidence session preflight](../../references/execution-evidence.md) if this session has not done it already.
 
 1. Inspect `git diff <base>...<tip>` and use the protocol's [perspective coverage and grouping](../../references/review-protocol.md#review-the-actual-risk).
 2. Run independent discovery and [finding verification](../../references/review-protocol.md#record-actionable-findings). Each finding has a different verifier; choose and resolve lanes through [task-packet](../../references/task-packet.md).

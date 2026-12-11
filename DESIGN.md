@@ -123,7 +123,6 @@ If the tracker cannot express blockers as edges, the binding says so and the pos
 | `.agents/scripts/ticket_triage.py` | Scores, missing readiness fields, declared-scope conflicts. Advisory. |
 | `.agents/scripts/issue_export.py` | Open issues → triage JSON (parses scores/files from the body). Advisory. |
 | `.agents/scripts/emit_claim.py` | Prints claim, recovery, or terminal comment bodies. Does not post. |
-| `.agents/scripts/workspace_state.py` | Validates/writes private clone-local inventory and reports coverage; never cleans up or claims. |
 | `.agents/scripts/issue_worktree.sh` | Adds `.worktrees/issue-N`; refuses context-free removal. Does not claim. |
 | `.agents/scripts/test-skill-docs` | Mechanical lint that the kernel docs still encode the invariants. Advisory; confers no authority. |
 | `.agents/scripts/linear_ready.py` | Linear READY ∩ `blocked-by` relations, filtered by `repository:`. Advisory; does not call `linear`. |

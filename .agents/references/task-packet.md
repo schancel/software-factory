@@ -10,7 +10,7 @@ This is the worker's literal prompt. Include, plainly, with no rationale attache
 
 - Item and accepted outcome: user-facing, refactoring, deletion, or downstream-enabling work.
 - Compact [solution contract](solution-contract.md) or equivalent accepted behavior, already authored — never ask a non-`strong` worker to write its own.
-- Repository, branch/worktree, starting commit, and exact allowed files. For a created worktree, include its local workspace record locator and responsible writer.
+- Repository, branch/worktree, starting commit, and exact allowed files.
 - Dependencies, known risks, and work that must remain untouched.
 - Required regression and outcome-appropriate proof: user-visible, equivalence/integration/dependency, reference/reachability plus tests, or usable downstream seam.
 - For a staged replacement: current stage, integration switch, predecessor-deletion owner, immediate successor, temporary-coexistence removal trigger, and proof that closes the parent outcome.
