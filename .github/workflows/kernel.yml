@@ -15,7 +15,7 @@ jobs:
           python-version: "3.13"
       - name: Install schema test dependency
         run: python3 -m pip install "jsonschema[format]==4.26.0"
-      - name: Advisory documentation lint
+      - name: Kernel files present
         run: .agents/scripts/test-skill-docs
       - name: Script tests
         run: |

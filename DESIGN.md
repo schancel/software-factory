@@ -128,7 +128,7 @@ If the tracker cannot express blockers as edges, the binding says so and the pos
 | `.agents/scripts/issue_export.py` | Open issues → triage JSON (parses scores/files from the body). Advisory. |
 | `.agents/scripts/emit_claim.py` | Prints claim, recovery, or terminal comment bodies. Does not post. |
 | `.agents/scripts/issue_worktree.sh` | Adds `.worktrees/issue-N`; refuses context-free removal. Does not claim. |
-| `.agents/scripts/test-skill-docs` | Mechanical lint that the kernel docs still encode the invariants. Advisory; confers no authority. |
+| `.agents/scripts/test-skill-docs` | Checks that the kernel's files exist and the legacy `backlog` skill is absent. Never checks wording. |
 | `.agents/scripts/linear_ready.py` | Linear READY ∩ `blocked-by` relations, filtered by `repository:`. Advisory; does not call `linear`. |
 | `.agents/scripts/boundary_load.py` | Validate manifests, derive Git-modified paths, record versioned evidence, and report boundary-escape history. Advisory. |
 | `.agents/scripts/boundary_path_hook.py` | Optional Codex, Claude Code, and Grok Build `PostToolUse` adapter for structured path-bearing calls. Its coverage is partial and is never sufficient for an escape-rate denominator by itself. |
