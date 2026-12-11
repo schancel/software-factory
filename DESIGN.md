@@ -83,6 +83,10 @@ A skill that is not on the path of a ticket does not run. The cost-of-reversal t
 
 **Proportionality.** Every process step must demonstrably reduce defect risk or improve shipping confidence at a cost proportional to the change; otherwise remove it. Tiers are about blast radius, not diff size.
 
+**Push by default; the ticket is the record.** A worker pushes its work branch at every coherent commit without asking, because unpushed work is one bad rebase or one lost laptop from gone. Pushing is not landing. The claim comment is the only record of a workspace, and cleanup after landing is one rule. See [work claims](.agents/references/work-claims.md).
+
+**One control is enough.** When two steps guard the same failure, remove one; do not add a third.
+
 **Tooling is advisory.** `ticket_poset.py` and `ticket_triage.py` report. They do not claim, assign, or close. People own those acts.
 
 **Holes vs abstractions.** Leave the durable record shaped for a known next feature. Do not build the framework for a hypothetical caller. See engineering-judgment.

@@ -32,7 +32,7 @@ timestamp: <UTC RFC 3339>
 -->
 ```
 
-Use a unique lowercase UUID, a full base commit, a real working branch, and a bounded single-line scope. Keep credentials, private prompts, and untrusted multiline content out of the comment. Save the returned URL and check that the rendered summary and fields describe the same worker and scope.
+Use a unique lowercase UUID, a full base commit, a real working branch, and a bounded single-line scope. When more than one machine or harness participates, make the `worker` value identify the harness and stable session. Keep credentials, private prompts, and untrusted multiline content out of the comment. Save the returned URL and check that the rendered summary and fields describe the same worker and scope.
 
 Recheck conflicts after claiming and before expanding scope or merging. A claim remains active until the original worker/issuer records an allowed terminal event or explicitly authorizes another person to do so. When liveness or intent is ambiguous, coordinate with the named people; do not invent a machine-derived ownership conclusion.
 
@@ -66,8 +66,6 @@ Push the work branch to the remote at every coherent commit, as `wip/<branch>`: 
 Pushing a work branch is not landing and grants nothing; landing happens only through `$review`. Never force-push a shared branch. Never push to the default branch outside the binding's land rule.
 
 A lost machine loses only what was not yet pushed: record the loss, recover from the `wip/` branch, and follow the supersession sequence above. If an old worker returns after its claim was superseded, it stops editing and offers any additional commits to the current owner; the old claim grants no residual authority.
-
-When more than one machine or harness participates, make the `worker` value identify the harness and stable session.
 
 ## Restack
 
