@@ -13,7 +13,7 @@ Tier 1 never reaches this skill — [`$review`](../skills/review/SKILL.md) alrea
 A floor runs on every change that reaches this skill:
 
 - **Correctness** — promised observable outcome for valid and invalid inputs.
-- **Simplicity** — the compression pass below actually ran; the result is the simplest coherent architecture, not merely a small diff.
+- **Simplicity** — the compression pass below actually ran; the result is the simplest coherent architecture, not merely a small diff. Each rule, calculation, or check the diff adds has [one implementation](engineering-judgment.md#one-rule-one-function); a guard that repeats a check made elsewhere is a finding.
 - **Test quality** — the regression fails at the production boundary on the base; a deliberately broken local variant would not escape it.
 
 Tier 3 ([risky](../skills/implement/SKILL.md#say-the-tier-then-run-only-that-tier): authority, credentials, persistence, wire formats, concurrency, release, or data loss) keeps Security, Efficiency, and Shape in its floor as well: all six.
