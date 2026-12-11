@@ -80,7 +80,7 @@ Scripts under [`.agents/scripts/`](.agents/scripts/) print a dependency-ordered 
 
 [Execution evidence](.agents/references/execution-evidence.md) distinguishes lane intent, configured routing, native or reported model observation, failed dispatch and missing evidence. Report by harness and stage before comparing review effort; missing telemetry is not zero. See the [harness references](.agents/harnesses/) for configuration inventory and supported observation sources.
 
-[Review convergence](.agents/references/review-protocol.md) stops at the first exact-tip verdict satisfying the gate. Group related review perspectives, independently verify concrete findings, and use proportional contract critique. A tier-2 pilot may revalidate prior evidence with explicit premises; high-risk work keeps full review.
+[Review convergence](.agents/references/review-protocol.md) stops at the first exact-tip verdict satisfying the gate. Group related review perspectives, independently verify blocking findings, and use proportional contract critique. A tier-2 pilot may revalidate prior evidence with explicit premises; high-risk work keeps full review.
 
 [Portable lifecycle handoffs](.agents/references/lifecycle-handoffs.md) let another official harness pick up review or repair at a frozen candidate without inheriting a conversation. Reports are advisory; reconcile current candidate and existing claims before acting. There is no cross-vendor credential sharing or new authority mechanism.
 

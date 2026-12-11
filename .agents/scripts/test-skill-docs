@@ -96,6 +96,7 @@ require_pattern "architectural boundaries support local reasoning" 'narrow delib
 require_pattern "cost of reversal is the shape test" 'cost of reversal' "$DOCS"
 require_pattern "shape perspective is selected for models" 'Shape[^.]{0,80}cost of reversal|shape questions' "$DOCS"
 require_pattern "live mutations come from a landed default-branch commit" 'live systems only from a landed commit[^.]{0,80}default branch' "$DOCS"
+require_pattern "no finding is an acceptable review result" 'No finding" is a complete and acceptable result for any perspective[^.]{0,20}\. A reviewer must not manufacture a finding' "$DOCS"
 require_pattern "review is the only skill that lands" 'only skill that lands' "$DOCS"
 require_pattern "packets name a model lane" 'model lane' "$DOCS"
 require_pattern "cost does not pick a model lane" 'cost does not pick' "$DOCS"
