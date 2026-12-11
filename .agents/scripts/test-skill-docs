@@ -12,7 +12,6 @@ esac
 
 REFS="$ROOT/.agents/references"
 CLAIMS="$REFS/work-claims.md"
-PACKET="$REFS/task-packet.md"
 SKILLS="$ROOT/.agents/skills"
 checks=0 failures=0
 
@@ -177,10 +176,8 @@ require_pattern "dispatch checks repository-wide claims" 'Do not limit the searc
 require_pattern "unreachable claims become recovery-needed" 'worker is unreachable[^.]{0,180}nonterminal recovery record' "$CLAIM_TEXT"
 require_pattern "recovery-needed leaves ownership active" 'Ownership remains active' "$CLAIM_TEXT"
 require_pattern "recovery requires authorized supersession" 'Recover any reachable commits[^.]{0,240}(original issuer|authorized coordinator)[^.]{0,160}supersede' "$CLAIM_TEXT"
-PACKET_TEXT=$(normalized < "$PACKET")
-require_pattern "backlog packets state a recovery locator" 'For a backlog wrapper[^.]{0,160}recovery locator' "$PACKET_TEXT"
-require_pattern "backlog packets state checkpoint push authority" 'checkpoint-push authority' "$PACKET_TEXT"
-require_pattern "lost machines recover only durable work" 'lost machine[^.]{0,160}local-only changes are unrecoverable[^.]{0,180}last durable remote commit' "$CLAIM_TEXT"
+require_pattern "work branches are pushed at every coherent commit" 'Push the work branch to the remote at every coherent commit[^.]{0,200}\. No separate authorization is needed' "$CLAIM_TEXT"
+require_pattern "pushing a work branch is not landing" 'Pushing a work branch is not landing and grants nothing' "$CLAIM_TEXT"
 require_pattern "local workspace state uses git common dir" "Resolve Git's common directory and keep records under" "$LOCAL_STATE_TEXT"
 require_pattern "local workspace state stays outside commits" 'Git never includes it in a commit' "$LOCAL_STATE_TEXT"
 require_pattern "local state is shared across worktrees and harnesses" 'All linked worktrees and harnesses for that clone share this directory' "$LOCAL_STATE_TEXT"
@@ -210,7 +207,6 @@ require_pattern "every disposable worktree is removed" 'remove every verificatio
 require_pattern "workspace cleanup removes build products" 'Removing a worktree must remove its entire directory, including ignored and untracked build/object products' "$CLAIM_TEXT"
 require_pattern "non-integrated work has a disposal path" 'rejected, abandoned, or disposable work has an authorized terminal verdict[^.]{0,180}intentional work preserved' "$CLAIM_TEXT"
 require_pattern "recovery refs receive terminal disposition" 'Give every dedicated recovery ref a terminal disposition' "$CLAIM_TEXT"
-require_pattern "checkpoint push does not authorize deletion" 'checkpoint-push authority does not imply delete authority' "$CLAIM_TEXT"
 
 require_pattern "github cleanup link uses the current anchor" 'work-claims\.md#post-integration-synchronization-and-cleanup' "$GH_BIND"
 
