@@ -28,7 +28,7 @@ case $ACTION in
         printf '%s\n' "$DIR"
         ;;
     remove)
-        printf 'ERROR: removal requires the coordinator cleanup protocol; refusing destructive local cleanup\n' >&2
+        printf 'ERROR: follow the cleanup rule in .agents/references/work-claims.md; refusing destructive local cleanup\n' >&2
         exit 2
         ;;
     *) usage ;;

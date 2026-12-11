@@ -125,7 +125,7 @@ GROOM=$(normalized < "$SKILLS/backlog-grooming/SKILL.md")
 forbid_pattern "grooming does not dispatch the pool" 'replenishing worker pool' "$GROOM"
 COORD=$(normalized < "$SKILLS/coordinate/SKILL.md")
 forbid_pattern "coordinate does not land" 'Land per the binding' "$COORD"
-require_pattern "coordinator remains responsible after review lands" 'After `?\$review`? lands it, the coordinator completes the \[post-integration synchronization and cleanup\]' "$COORD"
+require_pattern "coordinator remains responsible after review lands" 'After `?\$review`? lands it, the coordinator completes the \[cleanup\]' "$COORD"
 require_pattern "coordination ends only after cleanup" 'before reporting the parent outcome complete' "$COORD"
 
 COUNT_CANCEL='(auto|automatic(ally)?)[- ]*(cancel|close|waive)[^.]{0,100}(count|severity)|(count|severity)[^.]{0,100}(auto|automatic(ally)?)[- ]*(cancel|close|waive)'
@@ -173,19 +173,10 @@ require_pattern "recovery requires authorized supersession" 'Recover any reachab
 require_pattern "work branches are pushed at every coherent commit" 'Push the work branch to the remote at every coherent commit[^.]{0,200}\. No separate authorization is needed' "$CLAIM_TEXT"
 require_pattern "pushing a work branch is not landing" 'Pushing a work branch is not landing and grants nothing' "$CLAIM_TEXT"
 require_pattern "the claim is the only record of a workspace" 'There is no second local copy[^.]{0,20}\. What a machine has is `git worktree list` plus the active claims' "$CLAIM_TEXT"
-require_pattern "cleanup fetches without pruning" 'Fetch that remote without pruning[^.]{0,180}fast-forward the corresponding local default branch' "$CLAIM_TEXT"
-require_pattern "cleanup inventories refs before fetch" 'Before a landing or cleanup fetch[^.]{0,180}inventory the affected local, recovery and remote-tracking tips' "$CLAIM_TEXT"
-require_pattern "cleanup anchors unique tips" 'anchor every potentially unique intentional commit under a globally unique `refs/salvage/' "$CLAIM_TEXT"
-require_pattern "salvage refs are create-only" 'Create the ref against the zero object id[^.]{0,100}never reuse or overwrite one' "$CLAIM_TEXT"
-require_pattern "accepted cleanup verifies the fetched landed branch" 'For accepted work[^.]{0,100}verify the change on the fetched landed branch' "$CLAIM_TEXT"
-require_pattern "cleanup precedes completion" 'complete these steps before declaring[^.]{0,100}complete' "$CLAIM_TEXT"
-require_pattern "cleanup preserves future-unreachable commits" 'calculate reachability as it will exist after every planned worktree, local branch, recovery ref, and stale remote-tracking ref is removed' "$CLAIM_TEXT"
-require_pattern "every disposable worktree is removed" 'remove every verification, mutant, probe, worker, and integration worktree' "$CLAIM_TEXT"
-require_pattern "workspace cleanup removes build products" 'Removing a worktree must remove its entire directory, including ignored and untracked build/object products' "$CLAIM_TEXT"
-require_pattern "non-integrated work has a disposal path" 'rejected, abandoned, or disposable work has an authorized terminal verdict[^.]{0,180}intentional work preserved' "$CLAIM_TEXT"
-require_pattern "recovery refs receive terminal disposition" 'Give every dedicated recovery ref a terminal disposition' "$CLAIM_TEXT"
 
-require_pattern "github cleanup link uses the current anchor" 'work-claims\.md#post-integration-synchronization-and-cleanup' "$GH_BIND"
+require_pattern "cleanup checks landed content, not ancestry" 'Squash merges hide ancestry, so compare the branch tip.s tree with the landing commit.s, or use the recorded landing evidence' "$CLAIM_TEXT"
+require_pattern "unlanded work stays in place" 'If it is not, leave everything in place and say why on the ticket' "$CLAIM_TEXT"
+require_pattern "github cleanup link uses the current anchor" 'work-claims\.md#cleanup' "$GH_BIND"
 
 test "$failures" -eq 0 || { printf 'FAILED: %s of %s mechanical checks failed\n' "$failures" "$checks" >&2; exit 1; }
 printf 'PASS: %s mechanical documentation checks; no authority decisions made\n' "$checks"

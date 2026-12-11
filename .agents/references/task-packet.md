@@ -17,7 +17,7 @@ This is the worker's literal prompt. Include, plainly, with no rationale attache
 - When architecture is in scope: subsystem facade, private internals, dependency direction, co-located context/tests, boundary integration checks, and the [shape questions](engineering-judgment.md) the worker must not collapse.
 - When the repository has opted into [boundary-load evidence](boundary-load.md): the primary subsystem ID; `single_subsystem` or `cross_subsystem` scope; whether inspected paths are `not_observed`, `partial`, or `complete`; and the named collector to use. Never imply complete coverage merely because a harness produces some tool events.
 - Who owns implementation, review, integration, and unresolved decisions.
-- Explicit permission or prohibition for edits, prototypes, external messages, merge, item closure, claim termination, and cleanup.
+- Explicit permission or prohibition for edits, prototypes, external messages, merge, item closure, and claim termination.
 - Model lane (`cheap` / `default` / `strong`) — never a vendor model or agent type.
 - Execution boundary: repository fixtures, temporary local state, loopback services, and any specifically authorized integrations; `repository-only` when the checkout and its tests suffice.
 - Context boundary: start the worker without inherited conversation history (`fork_turns="none"` when available) unless a named dependency requires a small, explicit excerpt.

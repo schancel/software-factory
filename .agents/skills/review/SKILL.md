@@ -40,6 +40,6 @@ Split only independently provable work. Stack when each intermediate state is sa
 - Run candidate code only within the execution boundary stated by its task packet.
 - Do not mutate the frozen candidate from a reviewer context.
 - Do not integrate with an unresolved confirmed blocker or missing required proof.
-- Land only from this skill, per the loaded binding's land rule. Follow [pre-fetch preservation](../../references/work-claims.md#pre-fetch-preservation) before a landing fetch.
+- Land only from this skill, per the loaded binding's land rule.
 - Applied-but-unlanded configuration, or a saved plan awaiting apply, is a blocking finding. After landing, apply from the default branch ([live mutations](../../references/live-mutations.md)).
 - Verdicts belong to the exact commit; a production edit invalidates the verdict. Carry supporting evidence only under the protocol's explicit revalidation rules.
