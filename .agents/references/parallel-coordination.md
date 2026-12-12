@@ -29,7 +29,7 @@ Do not delegate duplicate investigations or overlapping file or semantic scopes.
 
 ## Workspace isolation
 
-Parallel production edits use separate worktrees or equivalently isolated workspaces based on the same exact revision. Never let multiple workers edit one shared checkout concurrently. Before assignment, inspect active workers, worktrees (`git worktree list`), branches, and claimed file and semantic scopes for overlap.
+Parallel production edits use separate worktrees or equivalently isolated workspaces based on the same exact revision. Never let multiple workers edit one shared checkout concurrently. Every worker's worktree is created [outside any temporary directory](work-claims.md#nothing-kept-lives-in-a-temporary-directory); a packet that names a path under one is wrong. Before assignment, inspect active workers, worktrees (`git worktree list`), branches, and claimed file and semantic scopes for overlap.
 
 Record each worker's bounded scope, base revision, branch, and worktree on the item as a [claim](work-claims.md). Branch names and worker messages alone are not durable ownership.
 

@@ -59,6 +59,15 @@ disposition-owner: <person who can authorize recovery or none>
 
 Do not resume an inaccessible workspace or send a new worker into the claimed scope. Recover any reachable commits into a new workspace, then have the original issuer or an explicitly authorized coordinator record a `supersede` terminal event before a replacement worker creates a new claim. If nobody can authorize disposition, report the claim as blocked rather than silently taking it over.
 
+## Nothing kept lives in a temporary directory
+
+A reboot or routine cleanup empties temporary directories. Anything there that was not pushed is gone, and nobody is told.
+
+- Create every worktree under the repository's `.worktrees/` (`.agents/scripts/issue_worktree.sh` does), never under `/tmp`, `/private/tmp`, `$TMPDIR`, or a harness's scratch or session directory. A harness that offers a scratch directory by default is offering a temporary one: decline it for worktrees.
+- A worktree in a temporary directory holds its uncommitted edits, its build tree, and its only checkout of the branch there. The commits survive in the clone; the rest does not.
+- Scripts, reports, tables, generated tooling, and logs that anyone will want after this session go in the repository or a durable directory the user names, not in scratch. Scratch is for what can be lost without loss.
+- If you find work already in a temporary directory, yours or another session's, commit and push it before doing anything else.
+
 ## Push every coherent commit
 
 Push the work branch to the remote at every coherent commit, as `wip/<branch>`: `git push origin issue-17:wip/issue-17`, or `wip/<slug>` for direct work. No separate authorization is needed. Unpushed work is one bad rebase or one lost laptop from gone.
@@ -106,7 +115,7 @@ Split only genuinely separable work. Each child needs a bounded outcome, owner, 
 
 ## Cleanup
 
-The coordinator does this, or the worker for direct work. Never remove another worker's workspace. Create workspaces outside the system temporary directory, and keep the default checkout out of candidate edits and tests: candidates stay in their own worktrees through landing.
+The coordinator does this, or the worker for direct work. Never remove another worker's workspace. Keep the default checkout out of candidate edits and tests: candidates stay in their own worktrees through landing.
 
 After a change lands, fetch and check that the branch's content is on the default branch. Squash merges hide ancestry, so compare the branch tip's tree with the landing commit's, or use the recorded landing evidence, not `git branch --merged`.
 
