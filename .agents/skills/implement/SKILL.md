@@ -40,7 +40,7 @@ Keep the default checkout untouched until landing.
 - DO implement the accepted outcome only.
 - DO add outcome-appropriate proof: fail-before/pass-after at the visible boundary for a defect; equivalence, integration, and dependency-boundary proof for a refactor; reachability plus tests for a deletion; a usable downstream seam for enabling work.
 - DO follow [execution efficiency](../../references/execution-efficiency.md): short handoffs, no recap, do not open the review protocol.
-- DO isolate with `.agents/scripts/issue_worktree.sh add <n>`.
+- DO isolate with `.agents/scripts/issue_worktree.sh add <n>`, or for direct work a worktree under `.worktrees/`: [never a temporary directory](../../references/work-claims.md#nothing-kept-lives-in-a-temporary-directory).
 - DO push the work branch to the remote at every coherent commit, without asking ([push rule](../../references/work-claims.md#push-every-coherent-commit)).
 - DO check the [task packet](../../references/task-packet.md) for your model lane.
 - DO return to specification if the outcome, scope, or authority is still unclear.
