@@ -106,6 +106,8 @@ Split only genuinely separable work. Each child needs a bounded outcome, owner, 
 
 ## Cleanup
 
+The lifecycle of every change is five steps, and none is optional: worktree, pull request, merge, pull the default branch into the default checkout, delete the worktree. A change is not done until the last step is. [Live mutations](live-mutations.md) come after the merge, from the default checkout.
+
 The coordinator does this, or the worker for direct work. Never remove another worker's workspace. Create workspaces outside the system temporary directory, and keep the default checkout out of candidate edits and tests: candidates stay in their own worktrees through landing.
 
 After a change lands, fetch and check that the branch's content is on the default branch. Squash merges hide ancestry, so compare the branch tip's tree with the landing commit's, or use the recorded landing evidence, not `git branch --merged`.
@@ -118,8 +120,6 @@ Rejected or abandoned work is already pushed. Record the verdict and the pushed 
 Before removing a worktree, check it for uncommitted files (`git status --porcelain`); commit and push what was meant to be kept. An open pull request based on a branch blocks deleting it: an ordinary dependent pull request (not a tracker's formal stack; see the loaded binding) is closed, not retargeted, when its base disappears, so land or retarget it first. Never run a clone-wide prune or gc as part of cleanup.
 
 Work is pushed at every coherent commit, so cleanup needs no salvage refs and no reachability calculation.
-
-The whole lifecycle is: worktree, pull request, merge, pull the default branch, delete the worktree. Live shared state (infrastructure, cluster objects, CI settings) is changed only from the landed default branch: land first, then apply, from the default checkout. Never apply from a worktree or a side branch.
 
 ## Hard-won coordination rules
 
