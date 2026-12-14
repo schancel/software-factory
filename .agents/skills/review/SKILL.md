@@ -41,5 +41,6 @@ Split only independently provable work. Stack when each intermediate state is sa
 - Do not mutate the frozen candidate from a reviewer context.
 - Do not integrate with an unresolved confirmed blocker or missing required proof.
 - Land only from this skill, per the loaded binding's land rule.
+- Landing is not the end. Pull the default branch into the default checkout, then run [cleanup](../../references/work-claims.md#cleanup): the worktree and its branch are deleted before the work is reported done.
 - Applied-but-unlanded configuration, or a saved plan awaiting apply, is a blocking finding. After landing, apply from the default branch ([live mutations](../../references/live-mutations.md)).
 - Verdicts belong to the exact commit; a production edit invalidates the verdict. Carry supporting evidence only under the protocol's explicit revalidation rules.
