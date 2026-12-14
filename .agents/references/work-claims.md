@@ -110,7 +110,7 @@ The coordinator does this, or the worker for direct work. Never remove another w
 
 After a change lands, fetch and check that the branch's content is on the default branch. Squash merges hide ancestry, so compare the branch tip's tree with the landing commit's, or use the recorded landing evidence, not `git branch --merged`.
 
-- If it is there, remove the worktree, delete the local branch and the remote `wip/` branch, and post the terminal claim event.
+- If it is there, fast-forward the default checkout to the landed default branch, remove the worktree, delete the local branch and the remote `wip/` branch, and post the terminal claim event. The default checkout stays on the default branch, clean and current.
 - If it is not, leave everything in place and say why on the ticket.
 
 Rejected or abandoned work is already pushed. Record the verdict and the pushed tip on the ticket, remove the worktree and the local branch, and leave the remote `wip/` branch in place: abandoned work is sometimes the only copy of something needed later, and a remote branch costs nothing. Only landed work has its remote branch deleted. A verification, mutant, or probe worktree goes as soon as its verdict is recorded.
@@ -118,6 +118,8 @@ Rejected or abandoned work is already pushed. Record the verdict and the pushed 
 Before removing a worktree, check it for uncommitted files (`git status --porcelain`); commit and push what was meant to be kept. An open pull request based on a branch blocks deleting it: an ordinary dependent pull request (not a tracker's formal stack; see the loaded binding) is closed, not retargeted, when its base disappears, so land or retarget it first. Never run a clone-wide prune or gc as part of cleanup.
 
 Work is pushed at every coherent commit, so cleanup needs no salvage refs and no reachability calculation.
+
+The whole lifecycle is: worktree, pull request, merge, pull the default branch, delete the worktree. Live shared state (infrastructure, cluster objects, CI settings) is changed only from the landed default branch: land first, then apply, from the default checkout. Never apply from a worktree or a side branch.
 
 ## Hard-won coordination rules
 
