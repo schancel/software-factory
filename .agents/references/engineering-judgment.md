@@ -69,14 +69,6 @@ Apply this where it improves local reasoning. Do not invent hierarchy for a twen
 
 The module-boundary version of the same idea: an agent changing one module should need that module, its own instructions, and the *interfaces* of what it depends on — never their implementations.
 
-## Keep guidance usable
-
-Start from the instruction or runbook an agent will actually read. Give each durable decision one tracked home and link to it from the relevant entry point with a cue for when to use it. Keep scratch notes and handoffs out of that path.
-
-Verify the paths, commands, and architecture claims the task relies on against the candidate tree, CI configuration, or observed test behavior. Repair affected guidance and inbound links in the same change, including a stale instruction you had to work around. Show the mismatch and the evidence for its replacement. Report unrelated documentation debt through the normal follow-up path.
-
-Label intended architecture as a goal until it holds. Surface consequential conflicts between current instructions, code, and remembered guidance before relying on them. Ask the responsible person when the evidence cannot settle a decision that changes scope, authority, or acceptance. Use existing executable checks for hard constraints and report their observed results.
-
 ## Single home, single direction
 
 - A fact has one owner. A second representation needs a stated derived-from relationship, or it will drift.

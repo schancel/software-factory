@@ -36,6 +36,14 @@ Search narrowly before opening a file and read only relevant ranges of large fil
 
 When an item or pull request exists, record accepted decisions, measurements, score changes, solution contracts, findings, and terminal status there. Keep those records understandable without chat history. Later sessions read the concise durable record instead of reconstructing exploration. This does not add issue or pull-request ceremony to a direct request.
 
+## Keep guidance usable
+
+Start from the instruction or runbook an agent will actually read. Give each durable decision one tracked home and link to it from the relevant entry point with a cue for when to use it. Keep scratch notes and handoffs out of that path.
+
+Verify the paths, commands, and architecture claims the task relies on against the candidate tree, CI configuration, or observed test behavior. Repair affected guidance and inbound links in the same change, including a stale instruction you had to work around. Show the mismatch and the evidence for its replacement. Report unrelated documentation debt through the normal follow-up path.
+
+Label intended architecture as a goal until it holds. Surface consequential conflicts between current instructions, code, and remembered guidance before relying on them. Ask the responsible person when the evidence cannot settle a decision that changes scope, authority, or acceptance. Use existing executable checks for hard constraints and report their observed results.
+
 ## Parallelize bounded work
 
 Parallelize independent tasks when that reduces elapsed time. Use the compact packet in [task packets](task-packet.md); do not delegate overlapping semantic or file scopes, duplicate an investigation, or send the whole conversation. Workers return findings and proof, not exploration logs. The coordinator continues useful independent work while workers run.
