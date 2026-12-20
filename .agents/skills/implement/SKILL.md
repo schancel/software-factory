@@ -38,6 +38,7 @@ A tier is blast radius, not diff size. When two look defensible, pick the lower 
 Keep the default checkout untouched until landing.
 
 - DO implement the accepted outcome only.
+- DO [verify and maintain the guidance the task relies on](../../references/engineering-judgment.md#keep-guidance-usable).
 - DO add outcome-appropriate proof: fail-before/pass-after at the visible boundary for a defect; equivalence, integration, and dependency-boundary proof for a refactor; reachability plus tests for a deletion; a usable downstream seam for enabling work.
 - DO follow [execution efficiency](../../references/execution-efficiency.md): short handoffs, no recap, do not open the review protocol.
 - DO isolate with `.agents/scripts/issue_worktree.sh add <n>`, or for direct work a worktree under `.worktrees/`: [never a temporary directory](../../references/work-claims.md#nothing-kept-lives-in-a-temporary-directory).
