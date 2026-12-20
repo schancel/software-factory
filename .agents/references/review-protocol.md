@@ -12,7 +12,7 @@ Tier 1 never reaches this skill — [`$review`](../skills/review/SKILL.md) alrea
 
 A floor runs on every change that reaches this skill:
 
-- **Correctness** — promised observable outcome for valid and invalid inputs.
+- **Correctness** — promised observable outcome for valid and invalid inputs. Follow and verify [affected guidance](execution-efficiency.md#keep-guidance-usable) from the entry point a future agent will use.
 - **Simplicity** — the compression pass below actually ran; the result is the simplest coherent architecture, not merely a small diff. Each rule, calculation, or check the diff adds has [one implementation](engineering-judgment.md#one-rule-one-function); a guard that repeats a check made elsewhere is a finding.
 - **Test quality** — the regression fails at the production boundary on the base; a deliberately broken local variant would not escape it.
 
@@ -137,7 +137,7 @@ Land only when:
 
 - the current candidate has a converged review with every required perspective accounted for and every confirmed finding dispositioned, and no unresolved confirmed blocker or required regression debt;
 - the named regression fails on base and passes on tip, for a fix;
-- affected local and CI gates pass at that tip;
+- affected local and CI gates pass at that tip, using the [GitHub CI result check](../bindings/github.md#verify-ci-for-the-reviewed-tip) for that binding;
 - each accepted feature or fix is one squashed commit, and distinct features are not combined;
 - the binding's land rule is satisfied ([GitHub squash](../bindings/github.md) carrying the reviewed tip, including its [target and result checks](../bindings/github.md#land-rule), or [fast-forward to the reviewed tip](../bindings/pyramid.md));
 - evidence, terminal ownership events, and cleanup are recorded after integration.

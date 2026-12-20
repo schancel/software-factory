@@ -73,6 +73,12 @@ GitHub's native [Stacked Pull Requests](https://docs.github.com/en/pull-requests
 - **After merging:** fetch, and confirm `gh pr view <n> --json state,mergeCommit` shows `MERGED` and that `mergeCommit.oid` is an ancestor of `origin/<default>`. With this binding's squash land, the reviewed tip itself never reaches the default branch. Instead, confirm the squash commit's tree equals the tree that was verified. A repository that lands with merge commits or fast-forward can also confirm `git merge-base --is-ancestor <reviewed tip> origin/<default>`. When several pull requests land together after a combined verification, confirm that `origin/<default>^{tree}` equals the verified tree.
 - **If either check fails, stop landing.** Restore the verified state forward, for example by opening a pull request from the same unchanged head against the default branch. Don't rewrite history.
 
+### Verify CI for the reviewed tip
+
+Identify the PR workflows and gates expected by repository configuration, including external CI. Confirm the current PR head with `gh pr view <n> --json headRefOid` and inspect `gh pr checks <n>` and any external build results for that exact tip. Require completed success from every expected gate. A missing, pending, skipped, cancelled, failing, or older result blocks landing. Resolve a missing expected result in the pipeline before landing, including when GitHub reports no checks.
+
+Use local-only proof only for a repository whose documented land rule allows it and whose configuration has no PR CI for the change. Run its affected gates at the reviewed tip, record commands and observed outcomes in the PR, and state that no PR CI ran. For test commands, verify that the intended tests ran and preserve the test runner's exit status when trimming output.
+
 ## Publishing boundary
 
 Creating, editing, labeling, or commenting on GitHub is an external mutation and requires the user's explicit confirmation of the prepared artifact, except where the user already authorized the backlog loop to claim and comment as part of dispatch.
