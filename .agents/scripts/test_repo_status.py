@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
+import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -35,6 +37,7 @@ def test_jobs() -> None:
     assert state(running, finished("FAILURE")) == "bad", "a rerun does not hide a red build"
     assert state({"state": "queued", "queuedDate": stamp(0.1)}) == "pending"
     assert state({"state": "queued", "queuedDate": stamp(5)}) == "bad"
+    assert state({**running, "status": "FAILURE"}, finished("SUCCESS")) == "bad"
     assert state() == "never"
     assert rs.judge_job(job(finished("FAILURE"), paused=True))[0] == "paused"
 
@@ -44,6 +47,7 @@ def test_checks() -> None:
     assert rs.check_state([{"conclusion": "SUCCESS"}, {"state": "FAILURE"}]) == "failing"
     assert rs.check_state([{"conclusion": "SUCCESS"}, {"conclusion": "", "status": "IN_PROGRESS"}]) == "pending"
     assert rs.check_state([{"conclusion": "SUCCESS"}, {"state": "SUCCESS"}]) == "green"
+    assert rs.check_state([{"conclusion": "SKIPPED"}]) == "with skipped checks"
 
 
 def test_slug() -> None:
@@ -79,7 +83,35 @@ def test_local_repository(tmp: Path) -> None:
     assert rs.report(tmp) == "", "silent outside a repository"
     subprocess.run(["git", "init", "-q", "-b", "main", str(tmp)], check=True)
     (tmp / "new").write_text("x")
+    subprocess.run(["git", "-C", str(tmp), "config", "status.showUntrackedFiles", "no"], check=True)
     assert "1 uncommitted paths" in rs.report(tmp)
+    with mock.patch.dict(os.environ, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}):
+        assert "not checked" in rs.report(tmp), "an unreadable repository is not an absent one"
+
+
+def test_ready_to_remove(tmp: Path) -> None:
+    merged = json.dumps([{"headRefName": "done", "headRefOid": "abc"}])
+    main = {"worktree": "/main"}
+    done = {"worktree": str(tmp), "HEAD": "abc", "branch": "refs/heads/done"}
+
+    def line(tree: dict, status: str = "") -> str:
+        with mock.patch.object(rs, "run", side_effect=lambda *a, **k: merged if a[0] == "gh" else status):
+            return rs.worktree_lines("a/b", tmp, [main, tree], "main")[0]
+
+    assert "ready to remove" in line(done)
+    assert "ready to remove" not in line({**done, "branch": "refs/heads/follow-up"})
+    assert "ready to remove" not in line({**done, "locked": ""})
+    assert "ready to remove" not in line(done, "?? new")
+
+
+def test_out_of_time_and_bad_input() -> None:
+    with mock.patch.object(rs, "DEADLINE", 0):
+        assert "not checked" in rs.report(Path("."))
+    for payload in ('{"cwd": 5}', '{"cwd": "a\\u0000b"}', "[]", ""):
+        result = subprocess.run(
+            [sys.executable, rs.__file__, "--hook", "claude"], input=payload, capture_output=True, text=True
+        )
+        assert result.returncode == 0 and isinstance(json.loads(result.stdout), dict), payload
 
 
 if __name__ == "__main__":
@@ -87,7 +119,8 @@ if __name__ == "__main__":
     test_checks()
     test_slug()
     test_unread_sources_say_so()
-    for test in (test_hooks, test_local_repository):
+    test_out_of_time_and_bad_input()
+    for test in (test_hooks, test_local_repository, test_ready_to_remove):
         with tempfile.TemporaryDirectory() as directory:
             test(Path(directory))
     print("ok")

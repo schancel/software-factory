@@ -15,7 +15,7 @@ Install it once per machine, in each harness's user-level hooks, pointing at one
 | Claude Code | `~/.claude/settings.json` | `SessionStart` | `--hook claude` |
 | Codex | `~/.codex/hooks.json` | `SessionStart` | `--hook codex` |
 | Grok Build | `~/.grok/hooks/repo-status.json` | `PreToolUse` | `--hook grok` |
-| Antigravity | `hooks.json` in its customization root | `PreInvocation` | `--hook antigravity` |
+| Antigravity | `~/.gemini/config/hooks.json` | `PreInvocation` | `--hook antigravity` |
 
 Claude Code, Codex and Grok Build share one shape:
 

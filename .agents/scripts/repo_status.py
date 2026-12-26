@@ -23,17 +23,20 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
 TIMEOUT = 12
+BUDGET = 20  # whole report, under the 30-second hook timeout
+DEADLINE = time.monotonic() + BUDGET
 QUEUE_HOURS = 1
 BAD_CHECKS = {"FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE"}
 BUILD_FIELDS = (
     "count,buildType(id,name,projectName,paused,builds($locator(branch:(default:true),"
-    "defaultFilter:false,personal:false,state:any,count:5),build(number,state,status,"
+    "defaultFilter:false,personal:false,state:any,count:10),build(number,state,status,"
     "statusText,queuedDate,finishDate,canceledInfo(timestamp),webUrl)))"
 )
 
@@ -43,9 +46,15 @@ class Unavailable(Exception):
 
 
 def run(*args: str, cwd: Path, stdin: str = "") -> str:
+    remaining = DEADLINE - time.monotonic()
+    if remaining <= 0:
+        raise Unavailable("out of time")
     try:
+        # Without optional locks git leaves the index alone; without a terminal nothing can prompt.
         result = subprocess.run(
-            args, cwd=cwd, input=stdin, capture_output=True, text=True, timeout=TIMEOUT, check=False
+            args, cwd=cwd, input=stdin, capture_output=True, text=True, check=False,
+            timeout=min(TIMEOUT, remaining), start_new_session=True,
+            env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C"},
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise Unavailable(f"{args[0]}: {type(error).__name__}") from error
@@ -53,6 +62,10 @@ def run(*args: str, cwd: Path, stdin: str = "") -> str:
         detail = result.stderr.strip().splitlines()
         raise Unavailable(f"{args[0]}: {detail[0][:120] if detail else 'failed'}")
     return result.stdout
+
+
+def uncommitted(path: Path) -> int:
+    return len(run("git", "status", "--porcelain", "--untracked-files=normal", cwd=path).splitlines())
 
 
 def shorten(names: list[str]) -> str:
@@ -80,6 +93,8 @@ def judge_job(job: dict) -> tuple[str, str]:
     pending = [b for b in builds if b["state"] != "finished"]
     finished = [b for b in builds if b["state"] == "finished"]
     for build in pending:
+        if build["state"] == "running" and build.get("status") == "FAILURE":
+            return "bad", f"FAILING NOW  {name} #{build.get('number', '?')}  {build.get('webUrl', '')}"
         if build["state"] == "queued" and hours_since(build["queuedDate"]) >= QUEUE_HOURS:
             return "bad", f"QUEUED {hours_since(build['queuedDate']):.0f}h  {name}  {build.get('webUrl', '')}"
     if finished:
@@ -127,7 +142,9 @@ def check_state(rollup: list[dict]) -> str:
         return "without checks"
     if states & BAD_CHECKS:
         return "failing"
-    return "green" if states <= {"SUCCESS", "NEUTRAL", "SKIPPED"} else "pending"
+    if states == {"SUCCESS"}:
+        return "green"
+    return "with skipped checks" if states <= {"SUCCESS", "NEUTRAL", "SKIPPED"} else "pending"
 
 
 def pull_request_lines(slug: str, root: Path) -> list[str]:
@@ -154,78 +171,90 @@ def parse_worktrees(porcelain: str) -> list[dict[str, str]]:
     return trees
 
 
-def worktree_lines(slug: str | None, root: Path, trees: list[dict[str, str]]) -> list[str]:
+def worktree_lines(slug: str | None, root: Path, trees: list[dict[str, str]], default: str) -> list[str]:
     linked = trees[1:]
     if not linked:
         return []
     line = f"worktrees: {len(linked)}"
     if not slug:
-        return [line]
+        return [f"{line}; merged ones not checked (origin is not on GitHub)"]
     try:
-        merged = {p["headRefOid"] for p in json.loads(run(
-            "gh", "pr", "list", "-R", slug, "--state", "merged", "--limit", "200",
-            "--json", "headRefOid", cwd=root,
+        merged = {(f"refs/heads/{p['headRefName']}", p["headRefOid"]) for p in json.loads(run(
+            "gh", "pr", "list", "-R", slug, "--state", "merged", "--base", default, "--limit", "200",
+            "--json", "headRefName,headRefOid", cwd=root,
         ))}
     except (Unavailable, ValueError) as error:
         return [f"{line}; merged ones not checked ({error})"]
-    done = []
+    done, unread = [], []
     for tree in linked:
         path = Path(tree["worktree"])
-        if tree.get("HEAD") not in merged or not path.is_dir():
+        if (tree.get("branch"), tree.get("HEAD")) not in merged or "locked" in tree or not path.is_dir():
             continue
         try:
-            if not run("git", "status", "--porcelain", cwd=path).strip():
+            if not uncommitted(path):
                 done.append(path.name)
         except Unavailable:
-            continue
+            unread.append(path.name)
     if done:
         line += f"; {len(done)} merged and clean, ready to remove by their owner: {shorten(done)}"
+    if unread:
+        line += f"; {len(unread)} merged but not checked: {shorten(unread)}"
     return [line]
 
 
 def checkout_line(main: Path, default: str) -> str:
     try:
         branch = run("git", "branch", "--show-current", cwd=main).strip() or "detached HEAD"
-        dirty = len(run("git", "status", "--porcelain", cwd=main).splitlines())
+        dirty = uncommitted(main)
     except Unavailable as error:
         return f"main checkout: not checked ({error})"
     notes = [f"on {branch}" + ("" if branch == default else f", expected {default}")]
     notes.append(f"{dirty} uncommitted paths" if dirty else "clean")
-    try:
-        local = run("git", "rev-parse", "HEAD", cwd=main).strip()
-        remote = run("git", "ls-remote", "origin", f"refs/heads/{default}", cwd=main).split()
-        if branch == default and remote:
-            notes.append("current" if remote[0] == local else f"differs from origin/{default}")
-    except Unavailable:
-        notes.append("remote not checked")
+    if branch == default:
+        try:
+            local = run("git", "rev-parse", "HEAD", cwd=main).strip()
+            remote = run("git", "ls-remote", "origin", f"refs/heads/{default}", cwd=main).split()
+            notes.append("current" if remote[:1] == [local] else f"differs from origin/{default}")
+        except Unavailable:
+            notes.append("remote not checked")
     return "main checkout: " + ", ".join(notes)
+
+
+def default_branch(root: Path) -> str:
+    try:
+        return run("git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD", cwd=root).strip().partition("/")[2]
+    except Unavailable:
+        pass
+    try:
+        match = re.search(r"^ref: refs/heads/(\S+)", run("git", "ls-remote", "--symref", "origin", "HEAD", cwd=root))
+    except Unavailable:
+        match = None
+    return match.group(1) if match else "main"
 
 
 def report(cwd: Path) -> str:
     """The report, or an empty string outside a git repository."""
     try:
         trees = parse_worktrees(run("git", "worktree", "list", "--porcelain", cwd=cwd))
-    except Unavailable:
-        return ""
-    main = Path(trees[0]["worktree"])
-    if "bare" in trees[0] or not main.is_dir():
-        return ""
+    except Unavailable as error:
+        return "" if "not a git repository" in str(error) else f"Repository status: not checked ({error})"
+    bare = "bare" in trees[0]
+    root = cwd if bare else Path(trees[0]["worktree"])
     try:
-        slug = github_slug(run("git", "remote", "get-url", "origin", cwd=main))
+        slug = github_slug(run("git", "remote", "get-url", "origin", cwd=root))
     except Unavailable:
         slug = None
-    try:
-        default = run("git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD", cwd=main).strip().partition("/")[2]
-    except Unavailable:
-        default = "main"
+    default = default_branch(root)
     with ThreadPoolExecutor() as pool:
-        parts = [pool.submit(lambda: [checkout_line(main, default)])]
+        parts = [] if bare else [pool.submit(lambda: [checkout_line(root, default)])]
         if slug:
             parts.append(pool.submit(teamcity_lines, slug))
-            parts.append(pool.submit(pull_request_lines, slug, main))
-        parts.append(pool.submit(worktree_lines, slug, main, trees))
+            parts.append(pool.submit(pull_request_lines, slug, root))
+        else:
+            parts.append(pool.submit(lambda: ["builds and pull requests: not checked (origin is not on GitHub)"]))
+        parts.append(pool.submit(worktree_lines, slug, root, trees, default))
         lines = [line for part in parts for line in part.result()]
-    return "\n".join([f"Repository status: {slug or main.name} ({default})", *lines])
+    return "\n".join([f"Repository status: {slug or root.name} ({default})", *lines])
 
 
 def first_call(session: object) -> bool:
@@ -273,7 +302,12 @@ def main(argv: list[str]) -> int:
         payload = json.load(sys.stdin)
     except ValueError:
         payload = {}
-    print(json.dumps(hook_reply(args.hook, payload if isinstance(payload, dict) else {})))
+    try:
+        reply = hook_reply(args.hook, payload if isinstance(payload, dict) else {})
+    except Exception as error:  # a report must never break the session it opens
+        print(f"repo_status: {type(error).__name__}: {error}", file=sys.stderr)
+        reply = {}
+    print(json.dumps(reply))
     return 0
 
 
