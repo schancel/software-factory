@@ -26,7 +26,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-EDIT_PATHS = ("file_path", "filePath", "path", "notebook_path", "target_file", "TargetFile")
+EDIT_PATHS = ("file_path", "filePath", "path", "notebook_path", "target_file", "TargetFile", "Path")
 COMMANDS = ("command", "CommandLine")
 CLONE_FLAGS = {"-b", "--branch", "-o", "--origin", "--depth", "--reference", "-c", "--config", "-j", "--jobs", "-u",
                "--upload-pack", "--filter", "--separate-git-dir", "--template", "--shallow-since",

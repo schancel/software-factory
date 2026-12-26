@@ -38,8 +38,9 @@ def test_edits(tmp: Path) -> None:
     codex = {"tool_name": "apply_patch", "tool_input": {"command": patch}}
     assert guard.judge({**codex, "cwd": str(tmp)})
     assert guard.judge({**codex, "cwd": str(tmp / ".worktrees/w")}) is None
-    antigravity = {"toolCall": {"name": "write_to_file", "args": {"TargetFile": str(tmp / "a.txt")}}}
-    assert guard.judge({**antigravity, "workspacePaths": [str(tmp)]})
+    for name, field in (("write_to_file", "TargetFile"), ("edit_file", "Path")):
+        antigravity = {"toolCall": {"name": name, "args": {field: str(tmp / "a.txt")}}}
+        assert guard.judge({**antigravity, "workspacePaths": [str(tmp)]}), name
 
 
 def test_submodule(tmp: Path) -> None:
