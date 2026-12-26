@@ -25,7 +25,7 @@ Codex also needs `apply_patch` in the matcher. Grok Build runs Claude Code's hoo
 Antigravity has its own tool names and shape, in `~/.gemini/config/hooks.json`:
 
 ```json
-{"landing-guard": {"PreToolUse": [{"matcher": "run_command|write_to_file|replace_file_content|multi_replace_file_content", "hooks": [
+{"landing-guard": {"PreToolUse": [{"matcher": "run_command|edit_file|write_to_file|replace_file_content|multi_replace_file_content", "hooks": [
   {"command": "python3 KERNEL/.agents/scripts/landing_guard.py --hook antigravity", "timeout": 30}
 ]}]}}
 ```
