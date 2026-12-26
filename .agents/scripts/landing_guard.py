@@ -2,6 +2,7 @@
 """Refuse a tool call that breaks one of three landing rules.
 
 1. No file edits in a repository's main checkout; work in a linked worktree.
+   A repository with no remote is exempt: it has nowhere to open a pull request.
 2. No worktrees or clones in a temporary directory.
 3. No pull request merge until its checks have all finished and passed.
 
@@ -40,7 +41,7 @@ KEYWORDS = {"then", "do", "else", "if", "elif", "while", "until", "!", "{"}
 WRAPPERS = {"command", "env", "time", "timeout", "nohup", "exec", "sudo"}
 PATCH_FILE = re.compile(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", re.M)
 VARIABLE = re.compile(r"\$(?:(\w+)|\{(\w+)(?::?-([^}$`]*))?\})")
-HEREDOC = re.compile(r"<<(-?)[ \t]*((?:'[^'\n]*'|\"[^\"\n]*\"|\\.|[^\s;&|()<>'\"\\])+)")
+HEREDOC = re.compile(r"<<(-?)[ \t]*(?!\d)((?:'[^'\n]*'|\"[^\"\n]*\"|\\.|[^\s;&|()<>'\"\\])+)")
 REDIRECT = re.compile(r"&>>?|<<<|>[>|&]?|<[>&]?")
 UNKNOWN = "\0"  # stands for a shell value that cannot be worked out here
 
@@ -56,13 +57,15 @@ def refuse_edit(path: Path) -> str | None:
         folder = folder.parent
     if git(folder, "check-ignore", "-q", str(path)) is not None:
         return None
+    remote = git(folder, "remote")
     while outer := git(folder, "rev-parse", "--show-superproject-working-tree"):
         folder = Path(outer)  # a submodule belongs to the checkout that holds it
+        remote = remote or git(folder, "remote")
     dirs = git(folder, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir", "--show-toplevel")
     if not dirs:
         return None
     git_dir, common_dir, top = dirs.splitlines()
-    if git_dir != common_dir:
+    if git_dir != common_dir or not remote:
         return None
     return (
         f"{path} is in the main checkout of {top}. Make the change in a worktree instead: "
@@ -252,8 +255,10 @@ class Shell:
                     return None, i - 1
                 elif char == "\n":
                     for end_word, tabs in ends:
-                        close = re.compile(rf"^{'	*' if tabs else ''}{re.escape(end_word)}$", re.M).search(text, i)
-                        i = min(close.end() + 1, len(text)) if close else i
+                        # Some shells accept the closing bracket of $( ) on the terminator's own line.
+                        tail = r"[ \r]*(?=\)|$)" if inside else r"[ \r]*$"
+                        close = re.compile(rf"^{'	*' if tabs else ''}{re.escape(end_word)}{tail}", re.M).search(text, i)
+                        i = close.end() if close else len(text)
                     ends = []
             else:
                 if char == "~" and word is None and re.match(r"~(?=[/\s;&|)]|$)", text[i:i + 2]):

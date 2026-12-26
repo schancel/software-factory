@@ -1,6 +1,6 @@
 # Repository status
 
-`.agents/scripts/repo_status.py` reports the health of the repository it runs in: default-branch builds, open pull requests by check state, the main checkout, and clean worktrees whose pull request has merged. It is read-only. A source it cannot read is printed as "not checked", which is not a pass.
+`.agents/scripts/repo_status.py` reports the health of the repository it runs in: default-branch builds, open pull requests by check state, the main checkout, and clean worktrees whose pull request has merged. In a folder that holds several repositories, it lists every broken default-branch build on the TeamCity server and the user's pull requests with failing checks instead. It is read-only. A source it cannot read is printed as "not checked", which is not a pass.
 
 A broken build in the report is a lead. Open its log before acting. A worktree listed as ready to remove still belongs to its claimant; follow [work claims](work-claims.md).
 
@@ -8,7 +8,7 @@ GitHub is read through `gh`. For TeamCity, set `TEAMCITY_URL` and `TEAMCITY_TOKE
 
 ## Run it automatically
 
-Install it once per machine, in each harness's user-level hooks, pointing at one checkout of this kernel. `KERNEL` below is that checkout's absolute path. Outside a git repository it adds nothing.
+Install it once per machine, in each harness's user-level hooks, pointing at one checkout of this kernel. `KERNEL` below is that checkout's absolute path. Outside a repository or such a folder it adds nothing.
 
 | Harness | File | Event | Argument |
 |---|---|---|---|
