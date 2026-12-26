@@ -110,6 +110,10 @@ Design notes, including why scoring is default and why one tracker uses a hole f
 
 [`repo_status.py`](.agents/scripts/repo_status.py) prints broken default-branch builds, open pull requests by check state, and worktrees whose pull request has merged. [Repository status](.agents/references/repo-status.md) has the hook that runs it automatically in each harness.
 
+### Landing guard
+
+[`landing_guard.py`](.agents/scripts/landing_guard.py) is an optional hook that refuses edits in a main checkout, worktrees or clones in a temporary directory, and merges before every check has passed. [Landing guard](.agents/references/landing-guard.md) has the setup and its limits.
+
 ## What this is not
 
 - Not a replacement for engineering. Architecture, framework choice, and what a ticket is allowed to mean stay human. Intake does not.

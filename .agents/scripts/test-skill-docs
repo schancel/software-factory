@@ -63,6 +63,8 @@ for path in \
     .agents/scripts/lifecycle_queue.py \
     .agents/scripts/repo_status.py \
     .agents/references/repo-status.md \
+    .agents/scripts/landing_guard.py \
+    .agents/references/landing-guard.md \
     .agents/scripts/ticket_poset.py \
     .agents/scripts/ticket_triage.py
 do
