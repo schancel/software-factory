@@ -39,6 +39,7 @@ jobs:
           python3 .agents/scripts/test_codex_execution_observation.py
           python3 .agents/scripts/test_lifecycle_queue.py
           python3 .agents/scripts/test_repo_status.py
+          python3 .agents/scripts/test_landing_guard.py
         # Run from repo root. Do not set working-directory to .agents/scripts
         # or these paths double (.agents/scripts/.agents/scripts/...).
       - name: Install script
