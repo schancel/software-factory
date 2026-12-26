@@ -142,9 +142,9 @@ def check_state(rollup: list[dict]) -> str:
         return "without checks"
     if states & BAD_CHECKS:
         return "failing"
-    if states == {"SUCCESS"}:
-        return "green"
-    return "with skipped checks" if states <= {"SUCCESS", "NEUTRAL", "SKIPPED"} else "pending"
+    if not states <= {"SUCCESS", "NEUTRAL", "SKIPPED"}:
+        return "pending"
+    return "green" if "SUCCESS" in states else "with only skipped checks"
 
 
 def pull_request_lines(slug: str, root: Path) -> list[str]:

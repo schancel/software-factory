@@ -114,16 +114,18 @@ def refuse_merge(cwd: Path, pull: str | None, repo: str | None) -> str | None:
             "GitHub as a check on the pull request's head commit. Then get this pull request green. Do not add a "
             f"check that always passes, and do not merge another way. {os.environ.get('LANDING_GUARD_CI_HELP', '')}"
         ).strip()
-    bad = []
+    bad, passed = [], False
     for check in checks:
         state = (check.get("conclusion") or check.get("state") or check.get("status") or "unknown").upper()
-        if state != "SUCCESS":
+        passed = passed or state == "SUCCESS"
+        if state not in {"SUCCESS", "SKIPPED"}:  # a check can skip a change it does not apply to
             bad.append(f"{check.get('name') or check.get('context')}: {state.lower()}")
-    if not bad:
+    if not bad and passed:
         return None
+    bad = bad or ["every check was skipped"]
     return (
         f"Merge refused: {view['url']} has checks that have not passed ({', '.join(bad[:6])}). Wait for running checks. "
-        "For a failed, cancelled or skipped one, read its log and fix the cause in the code, the test or the pipeline. "
+        "For a failed or cancelled one, or when nothing ran, read its log and fix the cause in the code, the test or the pipeline. "
         "Do not rerun until it passes, weaken the check, or merge another way."
     )
 

@@ -110,7 +110,10 @@ def test_merges() -> None:
     assert merge(command, [passed]) == ("", ["gh", "pr", "view", "5", "-R", "a/b", "--json", "url,statusCheckRollup"])
     assert "c: failure" in merge(command, [passed, failed])[0]
     assert "r: in_progress" in merge(command, [passed, running])[0]
-    assert "s: skipped" in merge(command, [{"name": "s", "conclusion": "SKIPPED"}])[0]
+    skipped = {"name": "s", "conclusion": "SKIPPED"}
+    assert merge(command, [passed, skipped])[0] == "", "a check that does not apply to the change"
+    assert "every check was skipped" in merge(command, [skipped])[0]
+    assert "c: failure" in merge(command, [passed, skipped, failed])[0]
     assert "fixing that is now part of this task" in merge(command, [])[0]
     assert "could not be read" in merge(command, None)[0]
     assert merge("gh pr merge --squash", [failed])[0], "the current branch's pull request"

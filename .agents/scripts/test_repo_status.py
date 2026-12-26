@@ -47,7 +47,8 @@ def test_checks() -> None:
     assert rs.check_state([{"conclusion": "SUCCESS"}, {"state": "FAILURE"}]) == "failing"
     assert rs.check_state([{"conclusion": "SUCCESS"}, {"conclusion": "", "status": "IN_PROGRESS"}]) == "pending"
     assert rs.check_state([{"conclusion": "SUCCESS"}, {"state": "SUCCESS"}]) == "green"
-    assert rs.check_state([{"conclusion": "SKIPPED"}]) == "with skipped checks"
+    assert rs.check_state([{"conclusion": "SKIPPED"}]) == "with only skipped checks"
+    assert rs.check_state([{"conclusion": "SKIPPED"}, {"conclusion": "SUCCESS"}]) == "green"
 
 
 def test_slug() -> None:

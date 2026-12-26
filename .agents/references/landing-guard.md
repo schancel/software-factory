@@ -4,7 +4,7 @@
 
 - editing a file in a repository's main checkout, unless git ignores that file;
 - creating a worktree or a clone in a temporary directory;
-- merging a pull request while any check on it is missing, unfinished, skipped or not successful.
+- merging a pull request while its checks are missing, unfinished or not successful. A skipped check is accepted when another check passed, because some checks do not apply to every change.
 
 When no check has reported, the refusal makes repairing the repository's pull request testing part of the task. Set `LANDING_GUARD_CI_HELP` in the hook command to name a working example to copy.
 
