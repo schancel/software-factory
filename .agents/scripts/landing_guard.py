@@ -41,6 +41,7 @@ WRAPPERS = {"command", "env", "time", "timeout", "nohup", "exec", "sudo"}
 PATCH_FILE = re.compile(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$", re.M)
 VARIABLE = re.compile(r"\$(?:(\w+)|\{(\w+)(?::?-([^}$`]*))?\})")
 HEREDOC = re.compile(r"<<(-?)[ \t]*((?:'[^'\n]*'|\"[^\"\n]*\"|\\.|[^\s;&|()<>'\"\\])+)")
+REDIRECT = re.compile(r"&>>?|<<<|>[>|&]?|<[>&]?")
 UNKNOWN = "\0"  # stands for a shell value that cannot be worked out here
 
 
@@ -69,9 +70,13 @@ def refuse_edit(path: Path) -> str | None:
     )
 
 
-def refuse_temporary(kind: str, target: Path) -> str | None:
-    if UNKNOWN in str(target):
-        return None
+def refuse_temporary(kind: str, cwd: Path, word: str) -> str | None:
+    target = cwd / word
+    if UNKNOWN in str(target):  # judge the folder before the unknown part, if there is one
+        known = "" if word.startswith(UNKNOWN) else str(target).split(UNKNOWN)[0]
+        if "/" not in known:
+            return None
+        target = Path(known[:known.rindex("/") + 1])
     roots = {Path(p).resolve() for p in ("/tmp", "/var/tmp", "/var/folders", tempfile.gettempdir())}
     resolved = target.resolve()
     if not any(resolved == root or root in resolved.parents for root in roots):
@@ -86,7 +91,7 @@ def refuse_clone(arguments: list[str], cwd: Path) -> str | None:
     if not arguments:
         return None
     name = re.sub(r"\.git$", "", re.split(r"[/:]", arguments[0].rstrip("/"))[-1])
-    return refuse_temporary("clone", cwd / (arguments[1] if len(arguments) > 1 else name))
+    return refuse_temporary("clone", cwd, arguments[1] if len(arguments) > 1 else name)
 
 
 def refuse_merge(cwd: Path, pull: str | None, repo: str | None) -> str | None:
@@ -118,11 +123,11 @@ def refuse_merge(cwd: Path, pull: str | None, repo: str | None) -> str | None:
     for check in checks:
         state = (check.get("conclusion") or check.get("state") or check.get("status") or "unknown").upper()
         passed = passed or state == "SUCCESS"
-        if state not in {"SUCCESS", "SKIPPED"}:  # a check can skip a change it does not apply to
+        if state not in {"SUCCESS", "SKIPPED", "NEUTRAL"}:  # a check can skip a change it does not apply to
             bad.append(f"{check.get('name') or check.get('context')}: {state.lower()}")
     if not bad and passed:
         return None
-    bad = bad or ["every check was skipped"]
+    bad = bad or ["every check was skipped or neutral"]
     return (
         f"Merge refused: {view['url']} has checks that have not passed ({', '.join(bad[:6])}). Wait for running checks. "
         "For a failed or cancelled one, or when nothing ran, read its log and fix the cause in the code, the test or the pipeline. "
@@ -159,6 +164,7 @@ class Shell:
         self.cwd, self.previous = cwd, cwd
         self.variables = dict(os.environ)
         self.outer: list[Path] = []
+        self.cases = 0
 
     def variable(self, match: re.Match) -> str:
         value = self.variables.get(match.group(1) or match.group(2))
@@ -174,30 +180,40 @@ class Shell:
 
     def run(self, text: str) -> str | None:
         """Walk the text; return the first refusal."""
+        return self.walk(text, 0, False)[0]
+
+    def walk(self, text: str, i: int, inside: bool) -> tuple[str | None, int]:
+        """Walk from i; inside a command substitution, stop at the bracket that closes it."""
         words: list[str] = []
         word: str | None = None
         quoted = False  # inside double quotes
+        target = False  # the next word belongs to a redirection
         ends: list[tuple[str, bool]] = []  # heredoc terminators awaiting the next newline
-        i = 0
         while i < len(text):
             char = text[i]
-            rest = text[i:]
             if char == "\\":
                 if text[i + 1:i + 2] != "\n":
                     word = (word or "") + text[i + 1:i + 2]
                 i += 2
             elif char == '"':
                 quoted, word, i = not quoted, word or "", i + 1
-            elif char == "$" and rest.startswith("$(") or char == "`":
-                end = closing(text, i)
-                inner = text[i + (1 if char == "`" else 2):end]
-                if reason := self.nested(inner):
-                    return reason
-                word, i = (word or "") + self.substitute(inner), end + 1
+            elif char == "`" or text.startswith("$(", i):
+                shell = Shell(self.cwd)
+                shell.variables = dict(self.variables)
+                if char == "`":
+                    start, end = i + 1, text.find("`", i + 1)
+                    end = len(text) if end < 0 else end
+                    reason = shell.run(text[start:end])
+                else:
+                    start = i + 2
+                    reason, end = shell.walk(text, start, True)
+                if reason:
+                    return reason, end
+                word, i = (word or "") + self.substitute(text[start:end]), end + 1
             elif char == "$":
-                match = VARIABLE.match(rest)
+                match = VARIABLE.match(text, i)
                 word = (word or "") + (self.variable(match) if match else UNKNOWN)
-                i += match.end() if match else 1
+                i = match.end() if match else i + 1
             elif quoted:
                 word, i = (word or "") + char, i + 1
             elif char == "'":
@@ -207,46 +223,52 @@ class Shell:
             elif char == "#" and word is None:
                 end = text.find("\n", i)
                 i = len(text) if end < 0 else end
-            elif rest.startswith("<<<"):
-                i += 3
-            elif match := HEREDOC.match(rest):
+            elif not text.startswith("<<<", i) and (match := HEREDOC.match(text, i)):
                 ends.append((re.sub(r"['\"\\]", "", match.group(2)), bool(match.group(1))))
-                i += match.end()
+                i = match.end()
+            elif match := REDIRECT.match(text, i):
+                if word is not None and not word.isdigit() and not target:
+                    words.append(word)
+                word, target, i = None, True, match.end()
             elif char in " \t\r;&|()\n":
                 if word is not None:
-                    words.append(word)
-                    word = None
+                    if not target:
+                        words.append(word)
+                    word, target = None, False
                 i += 1
                 if char in " \t\r":
                     continue
+                before = self.cwd
                 if reason := self.command(words):
-                    return reason
-                words = []
-                if char == "(":
+                    return reason, i
+                words, target = [], False
+                if char in "|&" and char not in (text[i - 2:i - 1], text[i:i + 1]):
+                    self.cwd = before  # a pipeline or background job has its own directory
+                elif char == "(":
                     self.outer.append(self.cwd)
                 elif char == ")" and self.outer:
                     self.cwd = self.outer.pop()
+                elif char == ")" and inside and not self.cases:
+                    return None, i - 1
                 elif char == "\n":
                     for end_word, tabs in ends:
-                        while i < len(text):
-                            line, _, _ = text[i:].partition("\n")
-                            i += len(line) + 1
-                            if (line.lstrip("\t") if tabs else line) == end_word:
-                                break
+                        close = re.compile(rf"^{'	*' if tabs else ''}{re.escape(end_word)}$", re.M).search(text, i)
+                        i = min(close.end() + 1, len(text)) if close else i
                     ends = []
             else:
-                if char == "~" and word is None and re.match(r"~(?=[/\s;&|)]|$)", rest):
+                if char == "~" and word is None and re.match(r"~(?=[/\s;&|)]|$)", text[i:i + 2]):
                     char = str(Path.home())
                 word, i = (word or "") + char, i + 1
-        return self.command(words + ([word] if word is not None else []))
-
-    def nested(self, text: str) -> str | None:
-        shell = Shell(self.cwd)
-        shell.variables = dict(self.variables)
-        return shell.run(text)
+        if word is not None and not target:
+            words.append(word)
+        return self.command(words), i
 
     def command(self, words: list[str]) -> str | None:
         variables, words = dict(self.variables), list(words)
+        if words[:1] in (["case"], ["esac"]):
+            self.cases += 1 if words[0] == "case" else -1
+        if words[:2] == ["command", "-v"]:
+            return None
         while words:
             if match := re.fullmatch(r"(\w+)=(.*)", words[0], re.S):
                 variables[match.group(1)] = match.group(2)
@@ -274,6 +296,8 @@ class Shell:
             target = next((word for word in rest if word == "-" or not word.startswith("-")), None)
             back = target == "-" or name == "popd"
             new = self.previous if back else self.cwd / target if target else Path.home()
+            if (target or "").startswith(UNKNOWN):
+                new = Path(UNKNOWN)
             self.previous, self.cwd = self.cwd, new
         elif name == "git":
             return self.git(rest)
@@ -289,7 +313,7 @@ class Shell:
             words = words[2:] if words[0] in GIT_FLAGS else words[1:]
         if words[:2] == ["worktree", "add"]:
             target, _ = parse(words[2:], WORKTREE_FLAGS)
-            return refuse_temporary("worktree", where / target[0]) if target else None
+            return refuse_temporary("worktree", where, target[0]) if target else None
         if words[:1] == ["clone"]:
             return refuse_clone(parse(words[1:], CLONE_FLAGS)[0], where)
         return None
@@ -316,28 +340,6 @@ class Shell:
                 named = match.group(1)
                 return refuse_merge(self.cwd, match.group(2), repo if "{" in named else named)
         return None
-
-
-def closing(text: str, start: int) -> int:
-    """Index of the character that ends the command substitution opened at start."""
-    if text[start] == "`":
-        end = text.find("`", start + 1)
-        return len(text) if end < 0 else end
-    depth, i, quote = 0, start + 1, ""
-    while i < len(text):
-        char = text[i]
-        if char == "\\" and quote != "'":
-            i += 1
-        elif quote:
-            quote = "" if char == quote else quote
-        elif char in "'\"":
-            quote = char
-        elif char in "()":
-            depth += 1 if char == "(" else -1
-            if depth == 0:
-                return i
-        i += 1
-    return len(text)
 
 
 def judge(payload: dict) -> str | None:

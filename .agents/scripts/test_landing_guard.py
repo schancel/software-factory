@@ -73,6 +73,8 @@ def test_temporary() -> None:
         "D=$(mktemp -d); git clone u/b $D",
         "export D=/tmp/x; git clone u/b \"$D\"",
         "pushd /tmp && git clone u/b",
+        "for r in a b; do git clone u/$r /tmp/$r; done",
+        "git clone u/b /tmp/b > log 2>&1",
         "git --git-dir /r/.git worktree add /tmp/x",
     ):
         assert guard.Shell(home).run(command), command
@@ -87,6 +89,9 @@ def test_temporary() -> None:
         "cat <<'END-X' > n; cat <<-B\ngit clone a /tmp/a\nEND-X\ngit clone a /tmp/a\n\tB\n",
         "(cd /tmp && ls); git clone u/b",
         "cd /tmp; cd -; git clone u/b",
+        "cd /tmp | cat; git clone u/b",
+        "cd /tmp && git clone u/b \"$SOMEWHERE_UNSET/b\"",
+        "git clone u/b > /tmp/log 2>&1",
         "cd /tmp; cd; git clone u/b",
         "ls # then git clone u/b /tmp/x",
         "cd \"$SOMEWHERE_UNSET\" && git clone u/b",
@@ -112,6 +117,7 @@ def test_merges() -> None:
     assert "r: in_progress" in merge(command, [passed, running])[0]
     skipped = {"name": "s", "conclusion": "SKIPPED"}
     assert merge(command, [passed, skipped])[0] == "", "a check that does not apply to the change"
+    assert merge(command, [passed, {"name": "n", "conclusion": "NEUTRAL"}])[0] == ""
     assert "every check was skipped" in merge(command, [skipped])[0]
     assert "c: failure" in merge(command, [passed, skipped, failed])[0]
     assert "fixing that is now part of this task" in merge(command, [])[0]
@@ -124,6 +130,10 @@ def test_merges() -> None:
         ("gh pr merge 5 -Ra/b", ["5", "-R", "a/b"]),
         ("gh -R a/b pr merge 5", ["5", "-R", "a/b"]),
         ("gh pr merge -st 'a title' 5", ["5"]),
+        ("gh pr merge 5 --squash 2>&1 | tail -3", ["5"]),
+        ("gh pr merge --squash > /tmp/log 2>&1", []),
+        ("gh pr merge &>/dev/null --squash", []),
+        ("x=$(case a in a) echo b;; esac); gh pr merge 5", ["5"]),
         ("gh pr merge 5 --squash # don't wait", ["5"]),
         ("while ! timeout 60 gh pr merge 5; do sleep 1; done", ["5"]),
         ('echo "$(gh pr merge 5)"', ["5"]),
@@ -134,8 +144,13 @@ def test_merges() -> None:
     for command in ("PR=$(cat n); gh pr merge $PR", "for p in 1 2; do gh pr merge $p; done", "cd $(cat d) && gh pr merge 5"):
         assert "written out" in merge(command, [passed])[0], command
     assert merge("cd $(cat d) && gh pr merge 5 -R a/b", [passed])[0] == ""
+    for line in ("It's done", "1) one", 'an odd " mark', "a `tick", "(open", "case x in", "# note"):
+        body = f"\"$(cat <<'EOF'\n{line}\ngh pr merge 7\nEOF\n)\""
+        assert merge(f"gh pr merge 5 --body {body} -R a/b", [failed])[1][3:-2] == ["5", "-R", "a/b"], line
+        assert merge(f"git commit -m {body} && gh pr merge 5", [failed])[1][3:-2] == ["5"], line
+        assert merge(f"gh pr create --body {body}", [failed]) == ("", []), line
     for command in (
-        "gh pr merge -h", "ls # x; gh pr merge 5", "gh api repos/a/b/pulls/5/merge",
+        "gh pr merge -h", "command -v gh pr merge", "ls # x; gh pr merge 5", "gh api repos/a/b/pulls/5/merge",
         "gh api -X POST repos/a/b/issues/3/comments -f body='repos/a/b/pulls/9/merge'",
     ):
         assert merge(command, [failed]) == ("", []), command
