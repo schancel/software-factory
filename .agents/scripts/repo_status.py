@@ -140,8 +140,9 @@ def teamcity_lines(slug: str | None) -> list[str]:
     summary = ", ".join(f"{n} {labels[s]}" for s, n in counts.items() if n)
     broken = [line for state, line in judged if state == "bad"]
     causes = [line for line in broken if "Snapshot dependenc" not in line]
-    if causes and len(causes) < len(broken):  # a job that failed with its dependency is not a separate fault
-        causes.append(f"{len(broken) - len(causes)} more failed or were cancelled because a build they depend on did")
+    if causes and len(causes) < len(broken):  # keep every name: the dependency may be another repository's or green again
+        names = [job["name"] for job, (state, line) in zip(jobs, judged) if state == "bad" and line not in causes]
+        causes.append(f"{len(names)} more stopped by a build they depend on: {'; '.join(names)}")
     return [f"builds: {summary}"] + [f"  {line}" for line in causes or broken]
 
 
@@ -195,7 +196,7 @@ def workspace_report(folder: Path) -> str:
         return ""
     with ThreadPoolExecutor() as pool:
         builds, pulls = pool.submit(teamcity_lines, None), pool.submit(failing_pull_request_lines, folder)
-        lines = [*builds.result(), *pulls.result()]
+        lines = [*(builds.result() or ["builds: not checked (TEAMCITY_URL is not set)"]), *pulls.result()]
     script = shlex.quote(str(Path(__file__).resolve()))
     return "\n".join([
         f"Workspace status: {folder.name}, {count} repositories", *lines,
@@ -285,8 +286,8 @@ def report(cwd: Path) -> str:
         slug = github_slug(run("git", "remote", "get-url", "origin", cwd=root))
     except Unavailable:
         slug = None
-    if not slug and (workspace := workspace_report(root)):
-        return workspace
+        if workspace := workspace_report(root):
+            return workspace
     default = default_branch(root)
     with ThreadPoolExecutor() as pool:
         parts = [] if bare else [pool.submit(lambda: [checkout_line(root, default)])]

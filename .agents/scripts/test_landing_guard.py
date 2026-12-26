@@ -54,6 +54,9 @@ def test_submodule(tmp: Path) -> None:
     git(tmp / "app/.worktrees/w", "-c", "protocol.file.allow=always", "submodule", "update", "--init")
     assert guard.refuse_edit(tmp / "app/sub/a")
     assert guard.refuse_edit(tmp / "app/.worktrees/w/sub/a") is None
+    git(tmp, "init", "-b", "main")
+    git(tmp, "add", "app")
+    assert guard.refuse_edit(tmp / "app/a"), "being recorded in a local-only repository removes no protection"
 
 
 def test_edit_outside_a_repository(tmp: Path) -> None:
@@ -79,6 +82,7 @@ def test_temporary() -> None:
         "for r in a b; do git clone u/$r /tmp/$r; done",
         "git clone u/b /tmp/b > log 2>&1",
         "cat <<'EOF' > n\nx\nEOF\ngit clone a /tmp/a",
+        "((n = 1 << 4))\ngit clone a /tmp/a",
         "git commit -m \"$(cat <<'EOF'\nx\nEOF)\" && git clone a /tmp/a",
         "git --git-dir /r/.git worktree add /tmp/x",
     ):

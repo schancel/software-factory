@@ -75,6 +75,7 @@ def test_downstream_failures_are_counted() -> None:
         with mock.patch.dict(os.environ, env), mock.patch.object(rs, "run", return_value=reply):
             lines = rs.teamcity_lines("a/b")
         assert len(lines) == expected and f"{len(builds)} BROKEN" in lines[0], lines
+        assert "Build" in lines[-1], "a stopped job keeps its name"
 
 
 def test_hooks(tmp: Path) -> None:
