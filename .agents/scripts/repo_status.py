@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Print a short health report for the repository containing the current directory.
 
+In a folder that holds several repositories, print every broken build and the
+user's pull requests with failing checks instead.
+
 Default-branch builds, open pull requests, the main checkout, and worktrees
 whose pull request has merged. Read-only: it changes nothing and always exits 0,
 so it can run from a session-start hook. A source it cannot read is reported as
@@ -21,6 +24,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -108,14 +112,15 @@ def judge_job(job: dict) -> tuple[str, str]:
     return ("pending" if pending else "green"), name
 
 
-def teamcity_lines(slug: str) -> list[str]:
+def teamcity_lines(slug: str | None) -> list[str]:
+    """Builds of one repository, or of every job on the server when slug is None."""
     base, token = os.environ.get("TEAMCITY_URL"), os.environ.get("TEAMCITY_TOKEN")
     if not base:
         return []
     if not token:
         return ["builds: not checked (TEAMCITY_TOKEN is not set)"]
     query = urllib.parse.urlencode({
-        "locator": f"vcsRoot:(property:(name:url,value:{slug}.git,matchType:ends-with)),count:200",
+        "locator": f"vcsRoot:(property:(name:url,value:{slug}.git,matchType:ends-with)),count:200" if slug else "count:500",
         "fields": BUILD_FIELDS,
     })
     # curl uses the system's certificates; the token goes in on stdin, not in the arguments.
@@ -133,7 +138,11 @@ def teamcity_lines(slug: str) -> list[str]:
     counts = {s: sum(1 for state, _ in judged if state == s) for s in ("green", "pending", "bad", "paused", "never")}
     labels = {"green": "green", "pending": "queued or running", "bad": "BROKEN", "paused": "paused", "never": "no default-branch build"}
     summary = ", ".join(f"{n} {labels[s]}" for s, n in counts.items() if n)
-    return [f"builds: {summary}"] + [f"  {line}" for state, line in judged if state == "bad"]
+    broken = [line for state, line in judged if state == "bad"]
+    causes = [line for line in broken if "Snapshot dependenc" not in line]
+    if causes and len(causes) < len(broken):  # a job that failed with its dependency is not a separate fault
+        causes.append(f"{len(broken) - len(causes)} more failed or were cancelled because a build they depend on did")
+    return [f"builds: {summary}"] + [f"  {line}" for line in causes or broken]
 
 
 def check_state(rollup: list[dict]) -> str:
@@ -162,6 +171,36 @@ def pull_request_lines(slug: str, root: Path) -> list[str]:
     if not groups:
         return ["pull requests: none open"]
     return ["pull requests: " + "; ".join(f"{len(n)} {s} ({shorten(n)})" for s, n in sorted(groups.items()))]
+
+
+def failing_pull_request_lines(cwd: Path) -> list[str]:
+    try:
+        pulls = json.loads(run(
+            "gh", "search", "prs", "--author=@me", "--state=open", "--checks=failure", "--limit", "50",
+            "--json", "number,repository", cwd=cwd,
+        ))
+    except (Unavailable, ValueError) as error:
+        return [f"your pull requests: not checked ({error})"]
+    names = [f"{pull['repository']['nameWithOwner']}#{pull['number']}" for pull in pulls]
+    return [f"your pull requests with failing checks: {len(names)}" + (f" ({shorten(names)})" if names else "")]
+
+
+def workspace_report(folder: Path) -> str:
+    """The report for a folder holding several repositories, or an empty string."""
+    try:
+        count = sum(1 for child in folder.iterdir() if (child / ".git").exists())
+    except OSError:
+        return ""
+    if count < 2:
+        return ""
+    with ThreadPoolExecutor() as pool:
+        builds, pulls = pool.submit(teamcity_lines, None), pool.submit(failing_pull_request_lines, folder)
+        lines = [*builds.result(), *pulls.result()]
+    script = shlex.quote(str(Path(__file__).resolve()))
+    return "\n".join([
+        f"Workspace status: {folder.name}, {count} repositories", *lines,
+        f"Before working in one of them, run this inside it: python3 {script}",
+    ])
 
 
 def parse_worktrees(porcelain: str) -> list[dict[str, str]]:
@@ -237,13 +276,17 @@ def report(cwd: Path) -> str:
     try:
         trees = parse_worktrees(run("git", "worktree", "list", "--porcelain", cwd=cwd))
     except Unavailable as error:
-        return "" if "not a git repository" in str(error) else f"Repository status: not checked ({error})"
+        if "not a git repository" in str(error):
+            return workspace_report(cwd)
+        return f"Repository status: not checked ({error})"
     bare = "bare" in trees[0]
     root = cwd if bare else Path(trees[0]["worktree"])
     try:
         slug = github_slug(run("git", "remote", "get-url", "origin", cwd=root))
     except Unavailable:
         slug = None
+    if not slug and (workspace := workspace_report(root)):
+        return workspace
     default = default_branch(root)
     with ThreadPoolExecutor() as pool:
         parts = [] if bare else [pool.submit(lambda: [checkout_line(root, default)])]

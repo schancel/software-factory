@@ -67,6 +67,16 @@ def test_unread_sources_say_so() -> None:
         assert "not checked" in rs.teamcity_lines("a/b")[0]
 
 
+def test_downstream_failures_are_counted() -> None:
+    cause, effect = finished("FAILURE", statusText="Exit code 1"), finished("FAILURE", statusText="Snapshot dependency failed: x")
+    env = {"TEAMCITY_URL": "https://ci.invalid", "TEAMCITY_TOKEN": "t"}
+    for builds, expected in (((cause, effect), 3), ((effect,), 2)):
+        reply = json.dumps({"buildType": [job(build) for build in builds]})
+        with mock.patch.dict(os.environ, env), mock.patch.object(rs, "run", return_value=reply):
+            lines = rs.teamcity_lines("a/b")
+        assert len(lines) == expected and f"{len(builds)} BROKEN" in lines[0], lines
+
+
 def test_hooks(tmp: Path) -> None:
     with mock.patch.dict(os.environ, {"XDG_CACHE_HOME": str(tmp)}), mock.patch.object(rs, "report", return_value="R"):
         reply = rs.hook_reply("claude", {"cwd": "."})
@@ -88,6 +98,20 @@ def test_local_repository(tmp: Path) -> None:
     assert "1 uncommitted paths" in rs.report(tmp)
     with mock.patch.dict(os.environ, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}):
         assert "not checked" in rs.report(tmp), "an unreadable repository is not an absent one"
+
+
+def test_workspace(tmp: Path) -> None:
+    for name in ("one", "two"):
+        assert rs.report(tmp) == "", "fewer than two repositories is not a workspace"
+        subprocess.run(["git", "init", "-q", str(tmp / name)], check=True)
+    pulls = json.dumps([{"number": 3, "repository": {"nameWithOwner": "a/b"}}])
+    real = rs.run
+    with mock.patch.dict(os.environ, {"TEAMCITY_URL": ""}), mock.patch.object(
+        rs, "run", side_effect=lambda *a, **k: pulls if a[0] == "gh" else real(*a, **k)
+    ):
+        assert "2 repositories" in rs.report(tmp) and "a/b#3" in rs.report(tmp)
+        subprocess.run(["git", "init", "-q", str(tmp)], check=True)
+        assert "Workspace status" in rs.report(tmp), "also when the folder is itself a local repository"
 
 
 def test_ready_to_remove(tmp: Path) -> None:
@@ -121,7 +145,8 @@ if __name__ == "__main__":
     test_slug()
     test_unread_sources_say_so()
     test_out_of_time_and_bad_input()
-    for test in (test_hooks, test_local_repository, test_ready_to_remove):
+    test_downstream_failures_are_counted()
+    for test in (test_hooks, test_local_repository, test_workspace, test_ready_to_remove):
         with tempfile.TemporaryDirectory() as directory:
             test(Path(directory))
     print("ok")

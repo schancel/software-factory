@@ -2,7 +2,7 @@
 
 `.agents/scripts/landing_guard.py` runs before a tool call and refuses three things:
 
-- editing a file in a repository's main checkout, unless git ignores that file;
+- editing a file in a repository's main checkout, unless git ignores that file or the repository has no remote and so no pull requests;
 - creating a worktree or a clone in a temporary directory;
 - merging a pull request while its checks are missing, unfinished or not successful. A skipped check is accepted when another check passed, because some checks do not apply to every change.
 

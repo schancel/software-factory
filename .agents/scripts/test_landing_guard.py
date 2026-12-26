@@ -24,6 +24,8 @@ def test_edits(tmp: Path) -> None:
     git(tmp, "add", ".")
     git(tmp, "commit", "-m", "init")
     git(tmp, "worktree", "add", "-b", "w", ".worktrees/w")
+    assert guard.refuse_edit(tmp / "a.txt") is None, "no remote, so no pull request to go through"
+    git(tmp, "remote", "add", "origin", "https://example.com/a/b.git")
 
     def edit(path: str) -> str | None:
         return guard.judge({"tool_name": "Edit", "tool_input": {"file_path": path}, "cwd": str(tmp)})
@@ -48,6 +50,7 @@ def test_submodule(tmp: Path) -> None:
     git(tmp / "app", "-c", "protocol.file.allow=always", "submodule", "add", str(tmp / "library"), "sub")
     git(tmp / "app", "commit", "-m", "sub")
     git(tmp / "app", "worktree", "add", "-b", "w", ".worktrees/w")
+    git(tmp / "app", "remote", "add", "origin", "https://example.com/a/b.git")
     git(tmp / "app/.worktrees/w", "-c", "protocol.file.allow=always", "submodule", "update", "--init")
     assert guard.refuse_edit(tmp / "app/sub/a")
     assert guard.refuse_edit(tmp / "app/.worktrees/w/sub/a") is None
@@ -75,6 +78,8 @@ def test_temporary() -> None:
         "pushd /tmp && git clone u/b",
         "for r in a b; do git clone u/$r /tmp/$r; done",
         "git clone u/b /tmp/b > log 2>&1",
+        "cat <<'EOF' > n\nx\nEOF\ngit clone a /tmp/a",
+        "git commit -m \"$(cat <<'EOF'\nx\nEOF)\" && git clone a /tmp/a",
         "git --git-dir /r/.git worktree add /tmp/x",
     ):
         assert guard.Shell(home).run(command), command
@@ -92,6 +97,9 @@ def test_temporary() -> None:
         "cd /tmp | cat; git clone u/b",
         "cd /tmp && git clone u/b \"$SOMEWHERE_UNSET/b\"",
         "git clone u/b > /tmp/log 2>&1",
+        "git commit -m \"$(cat <<'EOF'\ngit clone a /tmp/a\nEOF)\"",
+        "cat <<'EOF' > n\r\ngit clone a /tmp/a\r\nEOF\r\n",
+        "cat <<'EOF' > n\ngit clone a /tmp/a\n",
         "cd /tmp; cd; git clone u/b",
         "ls # then git clone u/b /tmp/x",
         "cd \"$SOMEWHERE_UNSET\" && git clone u/b",
