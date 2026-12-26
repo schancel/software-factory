@@ -106,6 +106,10 @@ That **merges** `.agents/{skills,references,bindings,harnesses,schemas,scripts}`
 
 Design notes, including why scoring is default and why one tracker uses a hole for scarce *points* instead, are in [`DESIGN.md`](DESIGN.md).
 
+### Repository health at session start
+
+[`repo_status.py`](.agents/scripts/repo_status.py) prints broken default-branch builds, open pull requests by check state, and worktrees whose pull request has merged. [Repository status](.agents/references/repo-status.md) has the hook that runs it automatically in each harness.
+
 ## What this is not
 
 - Not a replacement for engineering. Architecture, framework choice, and what a ticket is allowed to mean stay human. Intake does not.

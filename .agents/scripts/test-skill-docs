@@ -61,6 +61,8 @@ for path in \
     .agents/scripts/lane_audit.py \
     .agents/scripts/codex_execution_observation.py \
     .agents/scripts/lifecycle_queue.py \
+    .agents/scripts/repo_status.py \
+    .agents/references/repo-status.md \
     .agents/scripts/ticket_poset.py \
     .agents/scripts/ticket_triage.py
 do
