@@ -40,6 +40,19 @@ def test_edits(tmp: Path) -> None:
     assert guard.judge({**antigravity, "workspacePaths": [str(tmp)]})
 
 
+def test_submodule(tmp: Path) -> None:
+    for name in ("library", "app"):
+        (tmp / name).mkdir()
+        git(tmp / name, "init", "-b", "main")
+        git(tmp / name, "commit", "--allow-empty", "-m", "init")
+    git(tmp / "app", "-c", "protocol.file.allow=always", "submodule", "add", str(tmp / "library"), "sub")
+    git(tmp / "app", "commit", "-m", "sub")
+    git(tmp / "app", "worktree", "add", "-b", "w", ".worktrees/w")
+    git(tmp / "app/.worktrees/w", "-c", "protocol.file.allow=always", "submodule", "update", "--init")
+    assert guard.refuse_edit(tmp / "app/sub/a")
+    assert guard.refuse_edit(tmp / "app/.worktrees/w/sub/a") is None
+
+
 def test_edit_outside_a_repository(tmp: Path) -> None:
     assert guard.refuse_edit(tmp / "a.txt") is None
 
@@ -48,15 +61,21 @@ def test_temporary() -> None:
     home = Path("/srv/repos/app")
     for command in (
         "git worktree add /tmp/x",
-        "git worktree add -b topic /private/tmp/x main",
+        "git worktree add -b topic /tmp/x main",
         "git -C /srv/repos/app worktree add /tmp/x",
         "cd /tmp && git clone https://example.com/a/b.git",
         "D=/tmp/x; git clone https://example.com/a/b $D",
         "git clone --depth 1 https://example.com/a/b /tmp/b",
         "gh repo clone a/b /tmp/b",
         "cd /tmp\ngit clone u/b",
+        "git clone u/b /tmp/x # isn't kept",
+        "git clone u/b $(mktemp -d)",
+        "D=$(mktemp -d); git clone u/b $D",
+        "export D=/tmp/x; git clone u/b \"$D\"",
+        "pushd /tmp && git clone u/b",
+        "git --git-dir /r/.git worktree add /tmp/x",
     ):
-        assert guard.refuse_command(command, home), command
+        assert guard.Shell(home).run(command), command
     for command in (
         "git worktree add -b topic .worktrees/topic origin/main",
         "git clone https://example.com/a/b",
@@ -65,15 +84,22 @@ def test_temporary() -> None:
         "git commit -m 'no git worktree add /tmp/x'",
         "git worktree list",
         "cat > notes <<'EOF'\ngit clone a /tmp/a\nEOF\n",
+        "cat <<'END-X' > n; cat <<-B\ngit clone a /tmp/a\nEND-X\ngit clone a /tmp/a\n\tB\n",
+        "(cd /tmp && ls); git clone u/b",
+        "cd /tmp; cd -; git clone u/b",
+        "cd /tmp; cd; git clone u/b",
+        "ls # then git clone u/b /tmp/x",
+        "cd \"$SOMEWHERE_UNSET\" && git clone u/b",
+        "git clone u/b '$(mktemp -d)'",
     ):
-        assert guard.refuse_command(command, home) is None, command
+        assert guard.Shell(home).run(command) is None, command
 
 
 def merge(command: str, checks: list[dict] | None) -> tuple[str, list[str]]:
     view = mock.Mock(returncode=0 if checks is not None else 1,
                      stdout=json.dumps({"url": "URL", "statusCheckRollup": checks}))
     with mock.patch.object(guard.subprocess, "run", return_value=view) as run:
-        reason = guard.refuse_command(command, Path("/srv"))
+        reason = guard.Shell(Path("/srv")).run(command)
     return reason or "", run.call_args.args[0] if run.called else []
 
 
@@ -89,6 +115,27 @@ def test_merges() -> None:
     assert "could not be read" in merge(command, None)[0]
     assert merge("gh pr merge --squash", [failed])[0], "the current branch's pull request"
     assert merge("gh api -X PUT repos/a/b/pulls/5/merge", [failed])[0]
+    for command, target in (
+        ("GH_REPO=a/b gh pr merge 5", ["5", "-R", "a/b"]),
+        ("export GH_REPO=a/b; gh pr merge 5", ["5", "-R", "a/b"]),
+        ("gh pr merge 5 -Ra/b", ["5", "-R", "a/b"]),
+        ("gh -R a/b pr merge 5", ["5", "-R", "a/b"]),
+        ("gh pr merge -st 'a title' 5", ["5"]),
+        ("gh pr merge 5 --squash # don't wait", ["5"]),
+        ("while ! timeout 60 gh pr merge 5; do sleep 1; done", ["5"]),
+        ('echo "$(gh pr merge 5)"', ["5"]),
+        ("gh api --method=PUT repos/{owner}/{repo}/pulls/5/merge", ["5"]),
+    ):
+        reason, called = merge(command, [failed])
+        assert reason and called[3:-2] == target, (command, called)
+    for command in ("PR=$(cat n); gh pr merge $PR", "for p in 1 2; do gh pr merge $p; done", "cd $(cat d) && gh pr merge 5"):
+        assert "written out" in merge(command, [passed])[0], command
+    assert merge("cd $(cat d) && gh pr merge 5 -R a/b", [passed])[0] == ""
+    for command in (
+        "gh pr merge -h", "ls # x; gh pr merge 5", "gh api repos/a/b/pulls/5/merge",
+        "gh api -X POST repos/a/b/issues/3/comments -f body='repos/a/b/pulls/9/merge'",
+    ):
+        assert merge(command, [failed]) == ("", []), command
     assert merge("gh pr view 5", [failed]) == ("", [])
     assert merge("gh pr create --body 'then gh pr merge 5'", [failed]) == ("", [])
 
@@ -112,7 +159,7 @@ if __name__ == "__main__":
     test_temporary()
     test_merges()
     test_replies()
-    for test in (test_edits, test_edit_outside_a_repository):
+    for test in (test_edits, test_submodule, test_edit_outside_a_repository):
         with tempfile.TemporaryDirectory() as directory:
             test(Path(directory).resolve())
     print("ok")
