@@ -14,7 +14,7 @@ Skills speak this binding when `.agents/binding` sets `tracker: github` (the def
 | score | Four-axis formula recorded in the issue body or a maintainer comment ([queue.md](../references/queue.md)) |
 | ready | Acceptance criteria + owner present; delegated work also names repo, base SHA, authority |
 | packet | Posted on the issue or handed to a worker; not a substitute for the issue |
-| land | `gh pr merge --squash`. The squash message carries the reviewed tip SHA and, for a fix, the base revision and both outcomes. Distinct features are not combined into one squash. |
+| land | `gh pr merge --squash --body ...` (or `--body-file ...`, never bare `--squash` with an empty body). The squash body carries the rationale, verification, reviewed tip SHA, and, for a fix, the base revision and both outcomes. Distinct features are not combined into one squash. |
 
 When a consuming repository opts into [boundary-load evidence](../references/boundary-load.md), post or link the separate `software-factory/boundary-load-evidence/v1` JSON from the terminal issue comment or pull request. Do not place it inside `work-claim:v1`; ownership parsers must remain unaffected. The emitter reports locally and never posts by itself.
 
@@ -62,7 +62,7 @@ query($owner:String!, $name:String!, $number:Int!) {
 
 ## Land rule
 
-Review the candidate that will land. GitHub's squash button rewrites SHAs; that is acceptable here because the issue and the squash message record the reviewed tip, and a later regression is fixed forward. Do not require a ritual rebase solely to reproduce a SHA.
+Review the candidate that will land. GitHub's squash button rewrites SHAs; that is acceptable here because the issue and the squash message record the reviewed tip, and a later regression is fixed forward. Always pass `--body` or `--body-file` to `gh pr merge --squash` carrying the rationale, verification, and reviewed tip SHA — never run bare `gh pr merge --squash` with an empty body. Do not require a ritual rebase solely to reproduce a SHA.
 
 If a consuming repo treats commit identity as evidence (see [pyramid.md](pyramid.md)), it must not use this land rule.
 

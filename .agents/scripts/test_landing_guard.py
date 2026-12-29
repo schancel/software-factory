@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""landing_guard.py refuses the three rule breaks and leaves ordinary work alone."""
+"""landing_guard.py refuses landing and commit-message rule breaks and leaves ordinary work alone."""
 
 from __future__ import annotations
 
@@ -93,7 +93,7 @@ def test_temporary() -> None:
         "git clone https://example.com/a/b",
         "ls /tmp",
         "echo 'git clone x /tmp/x'",
-        "git commit -m 'no git worktree add /tmp/x'",
+        "git commit -m 'title' -m 'no git worktree add /tmp/x'",
         "git worktree list",
         "cat > notes <<'EOF'\ngit clone a /tmp/a\nEOF\n",
         "cat <<'END-X' > n; cat <<-B\ngit clone a /tmp/a\nEND-X\ngit clone a /tmp/a\n\tB\n",
@@ -129,7 +129,7 @@ def test_behind() -> None:
 
     def compare(result: object) -> tuple[str, list[str]]:
         with mock.patch.object(guard.subprocess, "run", side_effect=[view, result]) as run:
-            reason = guard.Shell(Path("/srv")).run("gh pr merge 5 -R a/b --squash")
+            reason = guard.Shell(Path("/srv")).run("gh pr merge 5 -R a/b --squash --body 'why'")
         return reason or "", run.call_args.args[0]
 
     reason, called = compare(mock.Mock(returncode=0, stdout="0\n"))
@@ -193,6 +193,60 @@ def test_merges() -> None:
     assert merge("gh pr create --body 'then gh pr merge 5'", [failed]) == ("", [])
 
 
+def test_squash_body() -> None:
+    passed = {"name": "t", "conclusion": "SUCCESS"}
+    for command in (
+        "gh pr merge 5 --squash",
+        "gh pr merge 5 -s",
+        "gh pr merge 5 --squash --body ''",
+        "gh pr merge 5 --squash --body '   '",
+        "gh pr merge 5 --squash -b ''",
+        "gh pr merge 5 --squash --body-file ''",
+    ):
+        reason, _ = merge(command, [passed])
+        assert "requires a non-empty commit body" in reason, (command, reason)
+    for command in (
+        "gh pr merge 5 --squash --body 'Rationale and verification.'",
+        "gh pr merge 5 -s -b 'Rationale and verification.'",
+        "gh pr merge 5 --squash -F body.md",
+        "gh pr merge 5 --squash --body-file body.md",
+        "gh pr merge 5 --merge",
+        "gh pr merge 5 --rebase",
+        "gh pr merge 5",
+    ):
+        assert merge(command, [passed])[0] == "", command
+
+
+def test_commit_body() -> None:
+    home = Path("/srv/repos/app")
+    for command in (
+        'git commit -m "short subject"',
+        'git commit -m "short subject\n\n"',
+        'git commit -m "short subject" -m "   "',
+        'git commit -am "short subject"',
+        'git commit --amend -m "short subject"',
+        'git -C /srv/repos/app commit -m "short subject"',
+    ):
+        reason = guard.Shell(home).run(command)
+        assert reason and "no body after the subject line" in reason, (command, reason)
+    for command in (
+        'git commit -m "short subject" -m "Why this changed and how it was verified."',
+        'git commit -m "short subject\n\nWhy this changed."',
+        'git commit --message="short subject" --message="Why this changed."',
+        'git commit -am "short subject" -m "Why this changed."',
+        "git commit --amend --no-edit",
+        "git commit -F msg.txt",
+        "git commit --file msg.txt",
+        "git commit --fixup HEAD",
+        "git commit --squash HEAD",
+        "git commit -C HEAD",
+        "git commit -c HEAD",
+        "git commit",
+        "git commit -m \"$(cat <<'EOF'\nshort subject\n\nWhy this changed.\nEOF\n)\"",
+    ):
+        assert guard.Shell(home).run(command) is None, command
+
+
 def test_replies() -> None:
     def reply(harness: str, payload: str) -> str:
         result = subprocess.run([sys.executable, guard.__file__, "--hook", harness], input=payload,
@@ -211,6 +265,8 @@ def test_replies() -> None:
 if __name__ == "__main__":
     test_temporary()
     test_merges()
+    test_squash_body()
+    test_commit_body()
     test_behind()
     test_replies()
     for test in (test_edits, test_submodule, test_edit_outside_a_repository):

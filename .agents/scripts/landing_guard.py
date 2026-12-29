@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Refuse a tool call that breaks one of three landing rules.
+"""Refuse a tool call that breaks a landing or commit-message rule.
 
 1. No file edits in a repository's main checkout; work in a linked worktree.
    A repository with no remote is exempt: it has nowhere to open a pull request.
 2. No worktrees or clones in a temporary directory.
 3. No pull request merge until its checks have all finished and passed, on a
    branch that contains the latest commit of the branch it merges into.
+4. No `gh pr merge --squash` without a non-empty `--body` / `--body-file`.
+5. No `git commit -m` without a non-empty body after the subject line.
 
 Runs before a tool call as a harness hook: hook JSON on stdin, a refusal on
 stdout. It covers edit tools and plainly written commands. A file written by a
@@ -35,6 +37,15 @@ CLONE_FLAGS = {"-b", "--branch", "-o", "--origin", "--depth", "--reference", "-c
                "--upstream-remote-name"}
 WORKTREE_FLAGS = {"-b", "-B", "--reason"}
 GIT_FLAGS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
+COMMIT_FLAGS = {
+    "-m", "--message", "-F", "--file", "-C", "--reuse-message", "-c", "--reedit-message",
+    "--fixup", "--squash", "-t", "--template", "--author", "--date", "--cleanup",
+    "--pathspec-from-file", "--trailer",
+}
+COMMIT_EXEMPT = {
+    "--fixup", "--squash", "--no-edit", "-F", "--file", "-C", "--reuse-message", "-c", "--reedit-message",
+    "-h", "--help",
+}
 MERGE_FLAGS = {"-b", "--body", "-F", "--body-file", "-t", "--subject", "-A", "--author-email",
                "--match-head-commit", "-R", "--repo"}
 API_FLAGS = {"-X", "--method", "-f", "--raw-field", "-F", "--field", "-H", "--header", "-q", "--jq", "-t",
@@ -165,26 +176,58 @@ def refuse_merge(cwd: Path, pull: str | None, repo: str | None) -> str | None:
     )
 
 
-def parse(words: list[str], value_flags: set[str]) -> tuple[list[str], dict[str, str]]:
-    """Split arguments into positionals and options, reading -Xvalue, bundles and --name=value."""
-    found, options, rest = [], {}, list(words)
+def refuse_squash_body(options: dict[str, str]) -> str | None:
+    if any((options.get(flag) or "").strip() for flag in ("-b", "--body", "-F", "--body-file")):
+        return None
+    return (
+        "Merge refused: `gh pr merge --squash` requires a non-empty commit body. "
+        "Pass `--body` or `--body-file` with the rationale (why, what changed, how verified)."
+    )
+
+
+def refuse_commit(words: list[str]) -> str | None:
+    _, entries = parse_entries(words, COMMIT_FLAGS)
+    flags = {flag for flag, _ in entries}
+    if flags & COMMIT_EXEMPT:
+        return None
+    messages = [value for flag, value in entries if flag in {"-m", "--message"}]
+    if not messages or any(UNKNOWN in message for message in messages):
+        return None
+    combined = "\n\n".join(messages).lstrip("\r\n")
+    _, _, body = combined.partition("\n")
+    if body.strip():
+        return None
+    return (
+        "Commit refused: commit message has no body after the subject line. "
+        "Include a commit body explaining why and what changed (e.g., pass a second `-m` or a multi-line message)."
+    )
+
+
+def parse_entries(words: list[str], value_flags: set[str]) -> tuple[list[str], list[tuple[str, str]]]:
+    """Split arguments into positionals and (flag, value) pairs, reading -Xvalue, bundles and --name=value."""
+    found, entries, rest = [], [], list(words)
     while rest:
         word = rest.pop(0)
         if word == "--":
-            return found + rest, options
+            return found + rest, entries
         if word.startswith("--"):
             name, equals, value = word.partition("=")
-            options[name] = value if equals else rest.pop(0) if name in value_flags and rest else ""
+            entries.append((name, value if equals else rest.pop(0) if name in value_flags and rest else ""))
         elif word.startswith("-") and len(word) > 1:
             for index, letter in enumerate(word[1:], 2):
                 flag = f"-{letter}"
                 if flag in value_flags:
-                    options[flag] = word[index:].removeprefix("=") or (rest.pop(0) if rest else "")
+                    entries.append((flag, word[index:].removeprefix("=") or (rest.pop(0) if rest else "")))
                     break
-                options[flag] = ""
+                entries.append((flag, ""))
         else:
             found.append(word)
-    return found, options
+    return found, entries
+
+
+def parse(words: list[str], value_flags: set[str]) -> tuple[list[str], dict[str, str]]:
+    found, entries = parse_entries(words, value_flags)
+    return found, dict(entries)
 
 
 class Shell:
@@ -348,6 +391,8 @@ class Shell:
             return refuse_temporary("worktree", where, target[0]) if target else None
         if words[:1] == ["clone"]:
             return refuse_clone(parse(words[1:], CLONE_FLAGS)[0], where)
+        if words[:1] == ["commit"]:
+            return refuse_commit(words[1:])
         return None
 
     def gh(self, words: list[str], repo: str | None) -> str | None:
@@ -363,7 +408,12 @@ class Shell:
             if found[:2] != ["pr", "merge"] or {"-h", "--help", "--disable-auto"} & set(options):
                 return None
             pull = found[2] if len(found) > 2 else None
-            return refuse_merge(self.cwd, pull, options.get("-R") or options.get("--repo") or repo)
+            reason = refuse_merge(self.cwd, pull, options.get("-R") or options.get("--repo") or repo)
+            if reason:
+                return reason
+            if {"-s", "--squash"} & set(options):
+                return refuse_squash_body(options)
+            return None
         if words[:1] == ["api"]:
             found, options = parse(words, API_FLAGS)
             method = options.get("-X") or options.get("--method") or ""
