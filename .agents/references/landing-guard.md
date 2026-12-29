@@ -5,7 +5,9 @@
 - editing a file in a repository's main checkout, unless git ignores that file or the repository has no remote and so no pull requests;
 - creating a worktree or a clone in a temporary directory;
 - merging a pull request while its checks are missing, unfinished or not successful. A skipped check is accepted when another check passed, because some checks do not apply to every change;
-- merging a pull request that is behind the branch it merges into, because its checks did not test the result of the merge. `gh pr update-branch <number>` brings it up to date and starts new checks.
+- merging a pull request that is behind the branch it merges into, because its checks did not test the result of the merge. `gh pr update-branch <number>` brings it up to date and starts new checks;
+- squash-merging (`gh pr merge --squash` / `-s`) without a non-empty `--body` (`-b`) or `--body-file` (`-F`);
+- committing with `git commit -m` / `--message` without a non-empty body after the subject line (unless using `--fixup`, `--squash`, `--no-edit`, `-F`/`--file`, `-C`/`--reuse-message`, or `-c`/`--reedit-message`).
 
 When no check has reported, the refusal makes repairing the repository's pull request testing part of the task. Set `LANDING_GUARD_CI_HELP` in the hook command to name a working example to copy.
 
