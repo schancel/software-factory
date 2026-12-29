@@ -4,7 +4,8 @@
 1. No file edits in a repository's main checkout; work in a linked worktree.
    A repository with no remote is exempt: it has nowhere to open a pull request.
 2. No worktrees or clones in a temporary directory.
-3. No pull request merge until its checks have all finished and passed.
+3. No pull request merge until its checks have all finished and passed, on a
+   branch that contains the latest commit of the branch it merges into.
 
 Runs before a tool call as a harness hook: hook JSON on stdin, a refusal on
 stdout. It covers edit tools and plainly written commands. A file written by a
@@ -25,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 EDIT_PATHS = ("file_path", "filePath", "path", "notebook_path", "target_file", "TargetFile", "Path")
 COMMANDS = ("command", "CommandLine")
@@ -97,6 +99,31 @@ def refuse_clone(arguments: list[str], cwd: Path) -> str | None:
     return refuse_temporary("clone", cwd, arguments[1] if len(arguments) > 1 else name)
 
 
+def refuse_behind(url: str, base: str, head: str) -> str | None:
+    """Checks that passed without the base branch's latest commits did not test what the merge produces."""
+    site = urlsplit(url)
+    repo = "/".join(site.path.split("/")[1:3])
+    command = ["gh", "api", "--hostname", site.netloc, f"repos/{repo}/compare/{quote(base, safe='')}...{head}",
+               "--jq", ".behind_by"]
+    try:  # with the 20 seconds above, this stays inside the hook's own 30
+        result = subprocess.run(command, capture_output=True, text=True, timeout=8, check=False)
+        behind = int(result.stdout) if result.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        behind = None
+    if behind is None:
+        return (
+            f"Merge refused: could not read whether {url} contains the latest {base}. "
+            f"Run `{shlex.join(command)}` and resolve the error first."
+        )
+    if behind == 0:
+        return None
+    return (
+        f"Merge refused: {url} is {behind} commit(s) behind {base}, so its checks did not test the code this merge would "
+        f"produce. Run `gh pr update-branch {url}`, or merge {base} into the branch and push, then merge once the new "
+        "checks pass."
+    )
+
+
 def refuse_merge(cwd: Path, pull: str | None, repo: str | None) -> str | None:
     known = repo or "://" in (pull or "")
     if UNKNOWN in f"{pull}{repo}" or (UNKNOWN in str(cwd) and not known):
@@ -105,7 +132,7 @@ def refuse_merge(cwd: Path, pull: str | None, repo: str | None) -> str | None:
             "in the shell. Run it again with the number and repository written out: gh pr merge <number> -R <owner>/<repo>."
         )
     command = ["gh", "pr", "view", *([pull] if pull else []), *(["-R", repo] if repo else []),
-               "--json", "url,statusCheckRollup"]
+               "--json", "url,statusCheckRollup,baseRefName,headRefOid"]
     try:
         result = subprocess.run(command, cwd=None if known else cwd, capture_output=True, text=True, timeout=20, check=False)
         view = json.loads(result.stdout) if result.returncode == 0 else None
@@ -129,7 +156,7 @@ def refuse_merge(cwd: Path, pull: str | None, repo: str | None) -> str | None:
         if state not in {"SUCCESS", "SKIPPED", "NEUTRAL"}:  # a check can skip a change it does not apply to
             bad.append(f"{check.get('name') or check.get('context')}: {state.lower()}")
     if not bad and passed:
-        return None
+        return refuse_behind(view["url"], view["baseRefName"], view["headRefOid"])
     bad = bad or ["every check was skipped or neutral"]
     return (
         f"Merge refused: {view['url']} has checks that have not passed ({', '.join(bad[:6])}). Wait for running checks. "

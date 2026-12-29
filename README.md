@@ -112,7 +112,7 @@ Design notes, including why scoring is default and why one tracker uses a hole f
 
 ### Landing guard
 
-[`landing_guard.py`](.agents/scripts/landing_guard.py) is an optional hook that refuses edits in a main checkout, worktrees or clones in a temporary directory, and merges before every check has passed. [Landing guard](.agents/references/landing-guard.md) has the setup and its limits.
+[`landing_guard.py`](.agents/scripts/landing_guard.py) is an optional hook that refuses edits in a main checkout, worktrees or clones in a temporary directory, and merges before every check has passed on an up-to-date branch. [Landing guard](.agents/references/landing-guard.md) has the setup and its limits.
 
 ## What this is not
 

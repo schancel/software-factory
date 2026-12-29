@@ -114,18 +114,40 @@ def test_temporary() -> None:
 
 
 def merge(command: str, checks: list[dict] | None) -> tuple[str, list[str]]:
-    view = mock.Mock(returncode=0 if checks is not None else 1,
-                     stdout=json.dumps({"url": "URL", "statusCheckRollup": checks}))
-    with mock.patch.object(guard.subprocess, "run", return_value=view) as run:
+    view = mock.Mock(returncode=0 if checks is not None else 1, stdout=json.dumps({
+        "url": "https://git.example/a/b/pull/5", "statusCheckRollup": checks, "baseRefName": "main", "headRefOid": "abc"}))
+    with mock.patch.object(guard.subprocess, "run", return_value=view) as run, \
+            mock.patch.object(guard, "refuse_behind", return_value=None):
         reason = guard.Shell(Path("/srv")).run(command)
     return reason or "", run.call_args.args[0] if run.called else []
+
+
+def test_behind() -> None:
+    view = mock.Mock(returncode=0, stdout=json.dumps({
+        "url": "https://git.example/a/b/pull/5", "statusCheckRollup": [{"name": "t", "conclusion": "SUCCESS"}],
+        "baseRefName": "release/1", "headRefOid": "abc"}))
+
+    def compare(result: object) -> tuple[str, list[str]]:
+        with mock.patch.object(guard.subprocess, "run", side_effect=[view, result]) as run:
+            reason = guard.Shell(Path("/srv")).run("gh pr merge 5 -R a/b --squash")
+        return reason or "", run.call_args.args[0]
+
+    reason, called = compare(mock.Mock(returncode=0, stdout="0\n"))
+    assert reason == ""
+    assert called == ["gh", "api", "--hostname", "git.example", "repos/a/b/compare/release%2F1...abc", "--jq", ".behind_by"]
+    reason = compare(mock.Mock(returncode=0, stdout="2\n"))[0]
+    assert "2 commit(s) behind release/1" in reason and "gh pr update-branch https://git.example/a/b/pull/5" in reason
+    for unread in (mock.Mock(returncode=1, stdout='{"message": "Not Found"}'), mock.Mock(returncode=0, stdout="null\n"),
+                   guard.subprocess.TimeoutExpired("gh", 8), OSError()):
+        assert "could not read" in compare(unread)[0], unread
 
 
 def test_merges() -> None:
     passed, failed = {"name": "t", "conclusion": "SUCCESS"}, {"context": "c", "state": "FAILURE"}
     running = {"name": "r", "conclusion": "", "status": "IN_PROGRESS"}
     command = "cd /srv/x && gh pr merge 5 -R a/b --squash --body 'why 7'"
-    assert merge(command, [passed]) == ("", ["gh", "pr", "view", "5", "-R", "a/b", "--json", "url,statusCheckRollup"])
+    assert merge(command, [passed]) == ("", ["gh", "pr", "view", "5", "-R", "a/b", "--json",
+                                             "url,statusCheckRollup,baseRefName,headRefOid"])
     assert "c: failure" in merge(command, [passed, failed])[0]
     assert "r: in_progress" in merge(command, [passed, running])[0]
     skipped = {"name": "s", "conclusion": "SKIPPED"}
@@ -189,6 +211,7 @@ def test_replies() -> None:
 if __name__ == "__main__":
     test_temporary()
     test_merges()
+    test_behind()
     test_replies()
     for test in (test_edits, test_submodule, test_edit_outside_a_repository):
         with tempfile.TemporaryDirectory() as directory:
