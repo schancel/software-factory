@@ -2,17 +2,26 @@
 
 Loaded by a dispatcher when the active harness is xAI's Grok Build, to resolve a packet's `model lane` to an actual model before dispatch. This file names *where* that choice lives and *how* to invoke it — it does not choose a model itself; that stays with whoever installs the kernel into a consuming repo.
 
-## Lane definition
+## CLI dispatch (grok 1.0.116)
+
+The captured `grok --help` documents these options and commands. None of the listed CLI options have been smoke-tested here.
+
+- **Resolve.** `grok inspect` shows configuration discovered for this directory. `grok models` lists available models. `--agent <NAME>` accepts an agent name or definition file path. `--agents <JSON>` supplies inline subagent definitions. `--model <MODEL>` selects a model ID. `--reasoning-effort <EFFORT>` applies to reasoning models.
+- **Start.** `--cwd <CWD>` sets the working directory. `grok --single [<PROMPT>]` prints one response to stdout and exits. `--prompt-file <PATH>` reads a single-turn prompt from a file. `grok agent` runs without the interactive UI.
+- **Resume.** `--session-id <SESSION_ID>` sets a UUID for a new conversation. `--resume [<SESSION_ID_OR_TITLE>]` resumes by ID or title, defaulting to the most recent session. `--continue` selects the most recent session for the current working directory.
+- **Collect evidence.** Headless `--output-format` supports `plain` (default), `json`, `streaming-json`, `streaming-messages-json` and `stream-json`. `grok export` exports a Markdown transcript. `grok usage` can report persisted session tokens and cost.
+
+## Native lane definition
 
 A lane is a named subagent-type definition in `.grok/agents/<lane>.md` (project) or `~/.grok/agents/<lane>.md` (personal; honor `GROK_HOME`).
 
-Use a model field in the named agent definition, or `[subagents.models]` in the **user** configuration (`$GROK_HOME/config.toml`). The installed Grok Build 1.0.104 user guide identifies per-agent model overrides and says project `.grok/config.toml` contributes only MCP, plugin, permission and environment-related settings; a model pin there is not a reliable route. Custom roles, managed policy, environment settings and available native spawn arguments may affect the final choice. See the installed user's `docs/user-guide/16-subagents.md` and `26-config-reference.md`, or [Grok Build documentation](https://docs.x.ai/build).
+Use a model field in the named agent definition, or `[subagents.models]` in the **user** configuration (`$GROK_HOME/config.toml`). The Grok Build 1.0.104 user guide identifies per-agent model overrides and says project `.grok/config.toml` contributes only MCP, plugin, permission and environment-related settings; a model pin there is not a reliable route. Custom roles, managed policy, environment settings and available native spawn arguments may affect the final choice. See the installed user's `docs/user-guide/16-subagents.md` and `26-config-reference.md`, or [Grok Build documentation](https://docs.x.ai/build).
 
-## Dispatch
+## Native dispatch
 
 Use `spawn_subagent` with an available named `subagent_type` and bounded packet. The documented native interface exposes registered custom names, not arbitrary lane names. If the active call offers a model argument, an authorized explicit mapping is also possible. Native policy can hide that argument.
 
-Nesting capacity varies by route and configuration: the current local guide describes daemon depth default five and shell depth default one, with configurable ceilings. When a worker cannot delegate, its coordinator schedules the independent check. Do not collapse review and verification into the same agent.
+Nesting capacity varies by route and configuration: the local guide consulted earlier (version unrecorded here) describes daemon depth default five and shell depth default one, with configurable ceilings. When a worker cannot delegate, its coordinator schedules the independent check. Do not collapse review and verification into the same agent.
 
 ## Fallback
 
@@ -20,7 +29,7 @@ If no named definition or authorized explicit mapping is available, dispatch usi
 
 ## Preflight and execution evidence
 
-Use the [capability inventory and smoke checks](capabilities.md). `resume_from` preserves source transcript/tool context/model and requires a completed compatible agent in the same session. Count each resume as a distinct attempt in [execution evidence](../references/execution-evidence.md). The installed guide documents subagent launch/completion telemetry, but a concrete actual-model field and exclusive usage attributed to a specific attempt have not been verified here. Report unavailable observations honestly; a user config pin does not prove the effective model.
+Use the [capability inventory and smoke checks](capabilities.md). `resume_from` preserves source transcript/tool context/model and requires a completed compatible agent in the same session. Count each resume as a distinct attempt in [execution evidence](../references/execution-evidence.md). The guide consulted earlier (version unrecorded here) documents subagent launch/completion telemetry, but a concrete actual-model field and exclusive usage attributed to a specific attempt have not been verified here. Report unavailable observations honestly. A user config pin does not prove the effective model. Session totals alone cannot establish usage for a single attempt.
 
 ## Optional boundary-load capture
 
