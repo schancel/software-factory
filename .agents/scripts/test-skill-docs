@@ -65,6 +65,8 @@ for path in \
     .agents/references/repo-status.md \
     .agents/scripts/landing_guard.py \
     .agents/references/landing-guard.md \
+    .agents/scripts/security_audit.py \
+    .agents/references/security-audit.md \
     .agents/scripts/ticket_poset.py \
     .agents/scripts/ticket_triage.py
 do

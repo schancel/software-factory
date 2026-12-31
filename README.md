@@ -114,6 +114,10 @@ Design notes, including why scoring is default and why one tracker uses a hole f
 
 [`landing_guard.py`](.agents/scripts/landing_guard.py) is an optional hook that refuses edits in a main checkout, worktrees or clones in a temporary directory, and merges before every check has passed on an up-to-date branch. [Landing guard](.agents/references/landing-guard.md) has the setup and its limits.
 
+### Security audit
+
+[`security_audit.py`](.agents/scripts/security_audit.py) has several agent CLIs look for vulnerabilities, makes a different one try to refute each finding, and runs every proof itself with and without the fix. [Security audit](.agents/references/security-audit.md) says how to add a codebase.
+
 ## What this is not
 
 - Not a replacement for engineering. Architecture, framework choice, and what a ticket is allowed to mean stay human. Intake does not.
