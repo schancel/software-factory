@@ -30,6 +30,7 @@ Beyond the floor, choose perspectives from what the diff actually does:
 - **Compatibility** — clients, platforms, schemas, integrations, public contracts.
 - **Economic/incentive safety** — minting, double-spend, inflation, misattribution, where value is allocated.
 - **Accessibility** — important state and action identifiable without visual coordinates.
+- **Visual & interaction QA** — the diff changes user-facing UI, layout, dialogs, banners, forms, icons, or onboarding/auth flows. Render the changed views in a real browser (desktop and mobile viewports) and inspect the actual screenshots for: layout hierarchy (global toggles anchored in the header, no floating mid-form controls), zero overlapping or flush-cramped banners, icon semantics matching their action, minimal-click inline auth/form ergonomics (no nested accordions, extra tab detours, confirmation click-walls, or redundant password prompts when inline fields fit), and rendered-DOM copy/address hygiene (no raw internal IDs, jargon, or wrong-chain addresses).
 
 "No finding" is a complete and acceptable result for any perspective. A reviewer must not manufacture a finding, or propose an added guard, to justify the perspective.
 
@@ -39,7 +40,7 @@ The floor is a coverage obligation, not a worker count. Group closely related pe
 
 When the repo stores derived figures (totals, daily values, rollups), a mechanical gate that recomputes touched rows from their stated inputs belongs in **that repo's** factory gates. This kernel does not invent a nutrition checker.
 
-Match proof to the outcome: user-facing behavior needs user-visible proof; refactoring needs equivalence, integration, and dependency proof; deletion needs reference/reachability evidence plus tests; enabling work needs a usable downstream seam.
+Match proof to the outcome: user-facing UI changes need real-browser visual proof (desktop and mobile screenshots inspected against the Visual & interaction QA criteria — DOM-only unit tests do not catch layout overlap, wrong icons, or noisy hierarchy); refactoring needs equivalence, integration, and dependency proof; deletion needs reference/reachability evidence plus tests; enabling work needs a usable downstream seam.
 
 Before review, confirm the architecture and compression pass ran: remove safe duplication, speculative abstractions, and implementation-mirroring tests. Prefer the simplest coherent resulting architecture, not the fewest changed lines. A bounded larger patch can be better when it removes competing representations or compatibility machinery and establishes one clear ownership boundary. Compression must not remove wanted behavior, weaken meaningful regression coverage, mix unrelated work, or [flatten a named seam](engineering-judgment.md).
 
